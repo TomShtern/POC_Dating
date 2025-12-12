@@ -43,14 +43,14 @@ Browser → Vaadin UI (8090) → API Gateway (8080) → Microservices
 ```
 
 ### Service Responsibilities (Critical to understand)
-| Service | Port | **Core Responsibility** | **Key Pattern** |
-|---------|------|------------------------|-----------------|
-| **Vaadin UI** | 8090 | Web interface (Java only) | Server-side sessions in Redis |
-| **API Gateway** | 8080 | JWT validation, routing | **Validates ALL tokens** |
-| **User Service** | 8081 | Auth, profiles | **JWT generation happens HERE** |
-| **Match Service** | 8082 | Swipes, feed generation | **Heavy caching (24h TTL)** |
-| **Chat Service** | 8083 | Real-time messaging | **WebSocket + RabbitMQ pub/sub** |
-| **Recommendation** | 8084 | ML scoring | **Pre-computed recommendations** |
+| Service            | Port | **Core Responsibility**   | **Key Pattern**                  |
+|--------------------|------|---------------------------|----------------------------------|
+| **Vaadin UI**      | 8090 | Web interface (Java only) | Server-side sessions in Redis    |
+| **API Gateway**    | 8080 | JWT validation, routing   | **Validates ALL tokens**         |
+| **User Service**   | 8081 | Auth, profiles            | **JWT generation happens HERE**  |
+| **Match Service**  | 8082 | Swipes, feed generation   | **Heavy caching (24h TTL)**      |
+| **Chat Service**   | 8083 | Real-time messaging       | **WebSocket + RabbitMQ pub/sub** |
+| **Recommendation** | 8084 | ML scoring                | **Pre-computed recommendations** |
 
 ### Technology Stack (Non-Negotiable)
 - **Java 21** (use modern features: records, pattern matching, virtual threads)
@@ -349,6 +349,13 @@ mvn clean test jacoco:report     # With coverage (target/site/jacoco/index.html)
 ---
 
 ## 🚀 Quick Start Commands
+
+### Build Tool Path
+```bash
+# Maven is installed via Chocolatey at:
+# C:\ProgramData\chocolatey\lib\maven\apache-maven-3.9.11\bin\mvn.cmd
+# If 'mvn' is not in PATH, use the full path or add to PATH
+```
 
 ```bash
 # Full setup (first time)

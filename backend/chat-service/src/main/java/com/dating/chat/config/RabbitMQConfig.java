@@ -10,8 +10,8 @@ import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
+import org.springframework.lang.NonNull;
 import org.springframework.context.annotation.Configuration;
 
 /**
@@ -64,8 +64,8 @@ public class RabbitMQConfig {
     @Bean
     public Queue messageSentQueue() {
         return QueueBuilder.durable(RabbitMQConstants.MESSAGE_SENT_QUEUE)
-                .withArgument("x-dead-letter-exchange", RabbitMQConstants.DEAD_LETTER_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", RabbitMQConstants.DEAD_LETTER_KEY)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_EXCHANGE_ARG, RabbitMQConstants.DEAD_LETTER_EXCHANGE)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_ROUTING_KEY_ARG, RabbitMQConstants.DEAD_LETTER_KEY)
                 .build();
     }
 
@@ -75,8 +75,8 @@ public class RabbitMQConfig {
     @Bean
     public Queue messageReadQueue() {
         return QueueBuilder.durable(RabbitMQConstants.MESSAGE_READ_QUEUE)
-                .withArgument("x-dead-letter-exchange", RabbitMQConstants.DEAD_LETTER_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", RabbitMQConstants.DEAD_LETTER_KEY)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_EXCHANGE_ARG, RabbitMQConstants.DEAD_LETTER_EXCHANGE)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_ROUTING_KEY_ARG, RabbitMQConstants.DEAD_LETTER_KEY)
                 .build();
     }
 
@@ -90,8 +90,8 @@ public class RabbitMQConfig {
     @Bean
     public Queue chatMatchCreatedQueue() {
         return QueueBuilder.durable(RabbitMQConstants.CHAT_MATCH_CREATED_QUEUE)
-                .withArgument("x-dead-letter-exchange", RabbitMQConstants.DEAD_LETTER_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", RabbitMQConstants.DEAD_LETTER_KEY)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_EXCHANGE_ARG, RabbitMQConstants.DEAD_LETTER_EXCHANGE)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_ROUTING_KEY_ARG, RabbitMQConstants.DEAD_LETTER_KEY)
                 .build();
     }
 
@@ -101,8 +101,8 @@ public class RabbitMQConfig {
     @Bean
     public Queue chatMatchEndedQueue() {
         return QueueBuilder.durable(RabbitMQConstants.CHAT_MATCH_ENDED_QUEUE)
-                .withArgument("x-dead-letter-exchange", RabbitMQConstants.DEAD_LETTER_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", RabbitMQConstants.DEAD_LETTER_KEY)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_EXCHANGE_ARG, RabbitMQConstants.DEAD_LETTER_EXCHANGE)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_ROUTING_KEY_ARG, RabbitMQConstants.DEAD_LETTER_KEY)
                 .build();
     }
 
@@ -112,8 +112,8 @@ public class RabbitMQConfig {
     @Bean
     public Queue chatUserDeletedQueue() {
         return QueueBuilder.durable(RabbitMQConstants.CHAT_USER_DELETED_QUEUE)
-                .withArgument("x-dead-letter-exchange", RabbitMQConstants.DEAD_LETTER_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", RabbitMQConstants.DEAD_LETTER_KEY)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_EXCHANGE_ARG, RabbitMQConstants.DEAD_LETTER_EXCHANGE)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_ROUTING_KEY_ARG, RabbitMQConstants.DEAD_LETTER_KEY)
                 .build();
     }
 
@@ -191,7 +191,7 @@ public class RabbitMQConfig {
      * RabbitMQ template configured with JSON converter.
      */
     @Bean
-    public RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory) {
+    public RabbitTemplate rabbitTemplate(@NonNull ConnectionFactory connectionFactory) {
         RabbitTemplate rabbitTemplate = new RabbitTemplate(connectionFactory);
         rabbitTemplate.setMessageConverter(jsonMessageConverter());
         return rabbitTemplate;

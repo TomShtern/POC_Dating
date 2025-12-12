@@ -1,6 +1,6 @@
 package com.dating.match.service;
 
-import com.dating.common.constant.SwipeType;
+
 import com.dating.match.client.UserServiceClient;
 import com.dating.match.config.CacheConfig;
 import com.dating.match.dto.request.SwipeRequest;

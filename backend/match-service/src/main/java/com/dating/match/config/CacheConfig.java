@@ -14,6 +14,7 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import org.springframework.lang.NonNull;
 
 /**
  * Redis cache configuration for Match Service.
@@ -37,7 +38,7 @@ public class CacheConfig {
          * Configure Redis cache manager with specific TTL for each cache.
          */
         @Bean
-        CacheManager cacheManager(RedisConnectionFactory connectionFactory) {
+        CacheManager cacheManager(@NonNull RedisConnectionFactory connectionFactory) {
                 // Default cache configuration
                 RedisCacheConfiguration defaultConfig = RedisCacheConfiguration.defaultCacheConfig()
                                 .entryTtl(Duration.ofMinutes(30))

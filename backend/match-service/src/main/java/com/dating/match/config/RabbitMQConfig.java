@@ -8,6 +8,7 @@ import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.lang.NonNull;
 
 /**
  * RabbitMQ configuration for Match Service.
@@ -47,8 +48,8 @@ public class RabbitMQConfig {
     @Bean
     Queue matchCreatedQueue() {
         return QueueBuilder.durable(RabbitMQConstants.MATCH_CREATED_QUEUE)
-                .withArgument("x-dead-letter-exchange", RabbitMQConstants.DEAD_LETTER_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", RabbitMQConstants.DEAD_LETTER_KEY)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_EXCHANGE_ARG, RabbitMQConstants.DEAD_LETTER_EXCHANGE)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_ROUTING_KEY_ARG, RabbitMQConstants.DEAD_LETTER_KEY)
                 .build();
     }
 
@@ -58,8 +59,8 @@ public class RabbitMQConfig {
     @Bean
     Queue matchEndedQueue() {
         return QueueBuilder.durable(RabbitMQConstants.MATCH_ENDED_QUEUE)
-                .withArgument("x-dead-letter-exchange", RabbitMQConstants.DEAD_LETTER_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", RabbitMQConstants.DEAD_LETTER_KEY)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_EXCHANGE_ARG, RabbitMQConstants.DEAD_LETTER_EXCHANGE)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_ROUTING_KEY_ARG, RabbitMQConstants.DEAD_LETTER_KEY)
                 .build();
     }
 
@@ -73,8 +74,8 @@ public class RabbitMQConfig {
     @Bean
     Queue matchUserRegisteredQueue() {
         return QueueBuilder.durable(RabbitMQConstants.MATCH_USER_REGISTERED_QUEUE)
-                .withArgument("x-dead-letter-exchange", RabbitMQConstants.DEAD_LETTER_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", RabbitMQConstants.DEAD_LETTER_KEY)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_EXCHANGE_ARG, RabbitMQConstants.DEAD_LETTER_EXCHANGE)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_ROUTING_KEY_ARG, RabbitMQConstants.DEAD_LETTER_KEY)
                 .build();
     }
 
@@ -84,8 +85,8 @@ public class RabbitMQConfig {
     @Bean
     Queue matchUserUpdatedQueue() {
         return QueueBuilder.durable(RabbitMQConstants.MATCH_USER_UPDATED_QUEUE)
-                .withArgument("x-dead-letter-exchange", RabbitMQConstants.DEAD_LETTER_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", RabbitMQConstants.DEAD_LETTER_KEY)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_EXCHANGE_ARG, RabbitMQConstants.DEAD_LETTER_EXCHANGE)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_ROUTING_KEY_ARG, RabbitMQConstants.DEAD_LETTER_KEY)
                 .build();
     }
 
@@ -95,8 +96,8 @@ public class RabbitMQConfig {
     @Bean
     Queue matchUserDeletedQueue() {
         return QueueBuilder.durable(RabbitMQConstants.MATCH_USER_DELETED_QUEUE)
-                .withArgument("x-dead-letter-exchange", RabbitMQConstants.DEAD_LETTER_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", RabbitMQConstants.DEAD_LETTER_KEY)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_EXCHANGE_ARG, RabbitMQConstants.DEAD_LETTER_EXCHANGE)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_ROUTING_KEY_ARG, RabbitMQConstants.DEAD_LETTER_KEY)
                 .build();
     }
 
@@ -174,7 +175,7 @@ public class RabbitMQConfig {
      * RabbitMQ template configured with JSON converter.
      */
     @Bean
-    RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory) {
+    RabbitTemplate rabbitTemplate(@NonNull ConnectionFactory connectionFactory) {
         RabbitTemplate rabbitTemplate = new RabbitTemplate(connectionFactory);
         rabbitTemplate.setMessageConverter(jsonMessageConverter());
         return rabbitTemplate;

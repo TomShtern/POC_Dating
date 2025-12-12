@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
+import org.springframework.lang.NonNull;
 
 import java.net.ConnectException;
 import java.time.LocalDateTime;
@@ -26,7 +27,8 @@ import java.util.concurrent.TimeoutException;
 public class GatewayExceptionHandler implements ErrorWebExceptionHandler {
 
     @Override
-    public Mono<Void> handle(ServerWebExchange exchange, Throwable ex) {
+    @NonNull
+    public Mono<Void> handle(@NonNull ServerWebExchange exchange, @NonNull Throwable ex) {
         HttpStatus status;
         String message;
         String error;
@@ -62,14 +64,12 @@ public class GatewayExceptionHandler implements ErrorWebExceptionHandler {
 
         String responseBody = String.format(
                 "{\"timestamp\":\"%s\",\"status\":%d,\"error\":\"%s\",\"message\":\"%s\",\"path\":\"%s\"}",
-                timestamp, status.value(), error, message, path
-        );
+                timestamp, status.value(), error, message, path);
 
         exchange.getResponse().setStatusCode(status);
         exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
 
         return exchange.getResponse().writeWith(
-                Mono.just(exchange.getResponse().bufferFactory().wrap(responseBody.getBytes()))
-        );
+                Mono.just(exchange.getResponse().bufferFactory().wrap(responseBody.getBytes())));
     }
 }

@@ -44,7 +44,7 @@ public class AuthService {
      * @throws UserAlreadyExistsException if email or username already exists
      */
     @Transactional
-    public AuthResponse register(RegisterRequest request) {
+    public AuthResponse register(@org.springframework.lang.NonNull RegisterRequest request) {
         log.info("Registering new user: {}", request.getEmail());
 
         // Check for existing email
@@ -107,7 +107,7 @@ public class AuthService {
      * @throws InvalidCredentialsException if password is incorrect
      */
     @Transactional
-    public AuthResponse login(LoginRequest request) {
+    public AuthResponse login(@org.springframework.lang.NonNull LoginRequest request) {
         log.debug("Login attempt for email: {}", request.getEmail());
 
         User user = userRepository.findActiveByEmail(request.getEmail())
@@ -149,7 +149,7 @@ public class AuthService {
      * @throws InvalidTokenException if refresh token is invalid
      */
     @Transactional
-    public AuthResponse refresh(RefreshTokenRequest request) {
+    public AuthResponse refresh(@org.springframework.lang.NonNull RefreshTokenRequest request) {
         log.debug("Token refresh request");
 
         if (!tokenService.validateRefreshToken(request.getRefreshToken())) {
@@ -186,7 +186,7 @@ public class AuthService {
      * @param accessToken Current access token to blacklist (may be null)
      */
     @Transactional
-    public void logout(UUID userId, String accessToken) {
+    public void logout(@org.springframework.lang.NonNull UUID userId, String accessToken) {
         log.info("User logout: {}", userId);
         tokenService.revokeAllUserTokens(userId);
 

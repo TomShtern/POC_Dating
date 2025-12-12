@@ -35,7 +35,8 @@ public class UserEventListener {
         try {
             if (event.isHardDelete()) {
                 // For hard delete, mark all messages from this user as deleted
-                int updatedMessages = messageRepository.markMessagesAsDeletedBySenderId(event.getUserId());
+                int updatedMessages = messageRepository.markMessagesAsDeletedBySenderId(event.getUserId(),
+                        java.time.Instant.now());
                 log.info("Marked {} messages as deleted for user {}", updatedMessages, event.getUserId());
             } else {
                 // For soft delete, messages remain but user info should be anonymized

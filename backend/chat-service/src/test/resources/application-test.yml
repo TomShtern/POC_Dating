@@ -27,3 +27,7 @@ logging:
     root: WARN
     com.dating.chat: DEBUG
     com.dating: DEBUG
+
+security:
+  jwt:
+    secret: a-very-secure-secret-key-for-testing-purposes-only-must-be-long-enough

@@ -10,6 +10,7 @@ import org.springframework.cache.CacheManager;
 import org.springframework.data.redis.cache.RedisCache;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.lang.Nullable;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -61,6 +62,7 @@ public class CacheStatisticsEndpoint {
         return getCacheInfo(cacheName);
     }
 
+    @SuppressWarnings("null")
     private Map<String, Object> getCacheInfo(String cacheName) {
         Map<String, Object> info = new HashMap<>();
         Cache cache = cacheManager.getCache(cacheName);

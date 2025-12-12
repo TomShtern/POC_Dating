@@ -32,7 +32,7 @@ class RateLimitServiceTest {
         ReflectionTestUtils.setField(rateLimitService, "windowSeconds", 1);
         ReflectionTestUtils.setField(rateLimitService, "burstMultiplier", 1.5);
 
-        when(redisTemplate.opsForZSet()).thenReturn(zSetOperations);
+        lenient().when(redisTemplate.opsForZSet()).thenReturn(zSetOperations);
     }
 
     @Test

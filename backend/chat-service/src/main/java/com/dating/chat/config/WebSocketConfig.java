@@ -11,6 +11,7 @@ import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
+import org.springframework.lang.NonNull;
 
 /**
  * WebSocket Configuration
@@ -49,7 +50,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
      * Register STOMP endpoints that clients connect to.
      */
     @Override
-    public void registerStompEndpoints(StompEndpointRegistry registry) {
+    public void registerStompEndpoints(@NonNull StompEndpointRegistry registry) {
         String[] origins = java.util.Arrays.stream(allowedOrigins.split(","))
                 .map(String::trim)
                 .toArray(String[]::new);
@@ -69,7 +70,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
      * Supports both simple broker and RabbitMQ STOMP relay.
      */
     @Override
-    public void configureMessageBroker(MessageBrokerRegistry registry) {
+    public void configureMessageBroker(@NonNull MessageBrokerRegistry registry) {
         if ("stomp".equalsIgnoreCase(brokerType)) {
             configureStompBrokerRelay(registry);
         } else {
@@ -113,7 +114,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
      * Add interceptors for authentication and rate limiting.
      */
     @Override
-    public void configureClientInboundChannel(ChannelRegistration registration) {
+    public void configureClientInboundChannel(@NonNull ChannelRegistration registration) {
         registration.interceptors(webSocketAuthInterceptor, rateLimitingInterceptor);
     }
 }

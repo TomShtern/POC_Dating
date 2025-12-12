@@ -1,7 +1,7 @@
 package com.dating.chat.controller;
 
 import com.dating.chat.dto.websocket.ChatMessageEvent;
-import com.dating.chat.dto.websocket.MessageType;
+
 import com.dating.chat.model.Conversation;
 import com.dating.chat.model.Message;
 import com.dating.chat.repository.ConversationRepository;

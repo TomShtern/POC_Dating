@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
+import org.springframework.lang.NonNull;
 
 import java.time.Duration;
 
@@ -33,7 +34,8 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
     private static final String USER_ID_HEADER = "X-User-Id";
 
     @Override
-    public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+    @NonNull
+    public Mono<Void> filter(@NonNull ServerWebExchange exchange, @NonNull GatewayFilterChain chain) {
         String userId = exchange.getRequest().getHeaders().getFirst(USER_ID_HEADER);
         String clientIp = getClientIp(exchange);
 
@@ -65,7 +67,7 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
     /**
      * Check if the request is within rate limit using Redis.
      */
-    private Mono<Boolean> checkRateLimit(String key, int limit) {
+    private Mono<Boolean> checkRateLimit(@NonNull String key, int limit) {
         return redisTemplate.opsForValue()
                 .increment(key)
                 .flatMap(count -> {
@@ -106,12 +108,10 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
 
         String body = String.format(
                 "{\"error\":\"Too Many Requests\",\"message\":\"Rate limit exceeded. Please try again later.\",\"status\":429,\"retryAfter\":%d}",
-                rateLimitConfig.getWindowSeconds()
-        );
+                rateLimitConfig.getWindowSeconds());
 
         return exchange.getResponse().writeWith(
-                Mono.just(exchange.getResponse().bufferFactory().wrap(body.getBytes()))
-        );
+                Mono.just(exchange.getResponse().bufferFactory().wrap(body.getBytes())));
     }
 
     @Override

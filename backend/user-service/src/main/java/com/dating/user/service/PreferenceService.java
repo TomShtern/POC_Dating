@@ -71,7 +71,8 @@ public class PreferenceService {
      */
     @CacheEvict(value = CacheConfig.USER_PREFERENCES_CACHE, key = "#userId")
     @Transactional
-    public PreferencesResponse updatePreferences(UUID userId, UpdatePreferencesRequest request) {
+    public PreferencesResponse updatePreferences(@org.springframework.lang.NonNull UUID userId,
+            @org.springframework.lang.NonNull UpdatePreferencesRequest request) {
         log.debug("Updating preferences for user: {}", userId);
 
         // Verify user exists

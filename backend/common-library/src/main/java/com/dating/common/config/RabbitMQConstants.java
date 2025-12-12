@@ -188,4 +188,14 @@ public final class RabbitMQConstants {
      * Routing key for dead letter messages.
      */
     public static final String DEAD_LETTER_KEY = "dead.letter";
+
+    /**
+     * Argument key for dead letter exchange.
+     */
+    public static final String DEAD_LETTER_EXCHANGE_ARG = "x-dead-letter-exchange";
+
+    /**
+     * Argument key for dead letter routing key.
+     */
+    public static final String DEAD_LETTER_ROUTING_KEY_ARG = "x-dead-letter-routing-key";
 }

@@ -28,7 +28,7 @@ class IdempotencyServiceTest {
     @BeforeEach
     void setUp() {
         idempotencyService = new IdempotencyService(redisTemplate);
-        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        lenient().when(redisTemplate.opsForValue()).thenReturn(valueOperations);
     }
 
     @Test
@@ -67,13 +67,13 @@ class IdempotencyServiceTest {
     }
 
     @Test
-    void checkAndSet_RedisError_ReturnsTrue() {
-        when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class)))
+    void checkAndSet_RedisError_ReturnsFalse() {
+        lenient().when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class)))
                 .thenThrow(new RuntimeException("Redis error"));
 
         boolean result = idempotencyService.checkAndSet("user1", "key1");
 
-        assertTrue(result); // Fails open
+        assertFalse(result); // Fails closed for security
     }
 
     @Test

@@ -27,9 +27,9 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
     private static final String USER_ID_HEADER = "X-User-Id";
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    FilterChain filterChain) throws ServletException, IOException {
+    protected void doFilterInternal(@org.springframework.lang.NonNull HttpServletRequest request,
+            @org.springframework.lang.NonNull HttpServletResponse response,
+            @org.springframework.lang.NonNull FilterChain filterChain) throws ServletException, IOException {
         // Skip actuator endpoints
         if (request.getRequestURI().startsWith("/actuator")) {
             filterChain.doFilter(request, response);

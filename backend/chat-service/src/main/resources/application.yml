@@ -1,5 +1,4 @@
-server:
-  port: 8083
+
 # Chat Service Configuration
 #
 # PURPOSE: Spring Boot application properties for Chat Service
@@ -84,7 +83,7 @@ spring:
     password: ${RABBITMQ_PASSWORD:guest}
     virtual-host: ${RABBITMQ_VHOST:/}
     connection-timeout: 10000
-    publisher-confirms: true
+    publisher-confirm-type: correlated
     publisher-returns: true
 
   # ========================================
@@ -118,10 +117,10 @@ chat:
 logging:
   level:
     root: ${LOG_LEVEL:INFO}
-    com.dating: DEBUG
-    org.springframework.web: INFO
-    org.springframework.websocket: DEBUG
-    org.hibernate: WARN
+    "[com.dating]": DEBUG
+    "[org.springframework.web]": INFO
+    "[org.springframework.websocket]": DEBUG
+    "[org.hibernate]": WARN
   pattern:
     console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
     file: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
@@ -142,14 +141,13 @@ management:
   endpoint:
     health:
       show-details: always
-    caches:
-      enabled: true
   metrics:
-    export:
-      simple:
-        enabled: true
     tags:
       application: ${spring.application.name}
+  simple:
+    metrics:
+      export:
+        enabled: true
 
 ---
 # ========================================

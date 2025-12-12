@@ -43,8 +43,8 @@ class PresenceServiceTest {
         presenceService = new PresenceService(redisTemplate, messagingTemplate);
         ReflectionTestUtils.setField(presenceService, "presenceTtlSeconds", 1800L);
 
-        when(redisTemplate.opsForSet()).thenReturn(setOperations);
-        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        lenient().when(redisTemplate.opsForSet()).thenReturn(setOperations);
+        lenient().when(redisTemplate.opsForValue()).thenReturn(valueOperations);
     }
 
     @Test

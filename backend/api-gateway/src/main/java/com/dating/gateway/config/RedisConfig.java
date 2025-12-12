@@ -19,16 +19,16 @@ public class RedisConfig {
 
     @Bean
     public ReactiveRedisTemplate<String, String> reactiveRedisTemplate(
-            ReactiveRedisConnectionFactory connectionFactory) {
+            @org.springframework.lang.NonNull ReactiveRedisConnectionFactory connectionFactory) {
         StringRedisSerializer serializer = new StringRedisSerializer();
 
-        RedisSerializationContext<String, String> serializationContext =
-                RedisSerializationContext.<String, String>newSerializationContext()
-                        .key(serializer)
-                        .value(serializer)
-                        .hashKey(serializer)
-                        .hashValue(serializer)
-                        .build();
+        RedisSerializationContext<String, String> serializationContext = RedisSerializationContext
+                .<String, String>newSerializationContext()
+                .key(serializer)
+                .value(serializer)
+                .hashKey(serializer)
+                .hashValue(serializer)
+                .build();
 
         return new ReactiveRedisTemplate<>(connectionFactory, serializationContext);
     }

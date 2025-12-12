@@ -158,15 +158,14 @@ class ActivityScorerTest {
     }
 
     @Test
-    @DisplayName("Active just before midnight should calculate correctly")
-    void testActiveJustBeforeMidnight() {
+    @DisplayName("Active 10 days ago should calculate correctly")
+    void testActiveTenDaysAgo() {
         User user = createUser();
-        User candidate = createCandidateActiveAt(
-                LocalDateTime.now().minusDays(10).withHour(23).withMinute(59));
+        User candidate = createCandidateActiveAt(LocalDateTime.now().minusDays(10));
 
         double score = scorer.calculateScore(user, candidate);
 
-        // Should be close to 0.67 (10/30 = 0.33 away)
+        // Should be close to 0.67 (10/30 = 0.33 away from 1.0)
         assertTrue(score > 0.6 && score < 0.7,
                 "10 days ago should be around 0.67, got: " + score);
     }

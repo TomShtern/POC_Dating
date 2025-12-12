@@ -54,8 +54,10 @@ public class CacheWarmer implements ApplicationRunner {
             for (var user : activeUsers.getContent()) {
                 try {
                     // This will populate the cache via @Cacheable
-                    userService.getUserById(user.getId());
-                    warmedProfiles++;
+                    if (user.getId() != null) {
+                        userService.getUserById(user.getId());
+                        warmedProfiles++;
+                    }
                 } catch (Exception e) {
                     log.debug("Failed to warm cache for user {}: {}", user.getId(), e.getMessage());
                 }

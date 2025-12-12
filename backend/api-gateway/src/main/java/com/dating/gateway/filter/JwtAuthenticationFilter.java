@@ -12,6 +12,7 @@ import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
+import org.springframework.lang.NonNull;
 
 import java.util.List;
 import java.util.UUID;
@@ -37,11 +38,11 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
      */
     private static final List<String> PUBLIC_PATHS = List.of(
             "/api/users/auth/",
-            "/actuator/"
-    );
+            "/actuator/");
 
     @Override
-    public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+    @NonNull
+    public Mono<Void> filter(@NonNull ServerWebExchange exchange, @NonNull GatewayFilterChain chain) {
         ServerHttpRequest request = exchange.getRequest();
         String path = request.getPath().value();
 
@@ -104,8 +105,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                 status.getReasonPhrase(), message, status.value());
 
         return exchange.getResponse().writeWith(
-                Mono.just(exchange.getResponse().bufferFactory().wrap(body.getBytes()))
-        );
+                Mono.just(exchange.getResponse().bufferFactory().wrap(body.getBytes())));
     }
 
     @Override

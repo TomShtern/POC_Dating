@@ -36,6 +36,12 @@ class ChatWebSocketControllerTest {
     @Mock
     private SimpMessagingTemplate messagingTemplate;
 
+    @Mock
+    private com.dating.chat.service.PresenceService presenceService;
+
+    @Mock
+    private com.dating.chat.service.PushNotificationService pushNotificationService;
+
     @InjectMocks
     private ChatWebSocketController controller;
 
@@ -65,13 +71,13 @@ class ChatWebSocketControllerTest {
                         "testuser",
                         "Hello!",
                         MessageType.TEXT,
-                        Instant.now()
-                ));
+                        Instant.now()));
         when(chatMessageService.getOtherUserId(matchId, userId)).thenReturn(otherUserId);
 
         controller.sendMessage(request, principal);
 
-        verify(chatMessageService).saveMessage(eq(matchId), eq(userId), eq("testuser"), eq("Hello!"), eq(MessageType.TEXT));
+        verify(chatMessageService).saveMessage(eq(matchId), eq(userId), eq("testuser"), eq("Hello!"),
+                eq(MessageType.TEXT));
         verify(messagingTemplate).convertAndSendToUser(eq(otherUserId.toString()), eq("/queue/messages"), any());
         verify(messagingTemplate).convertAndSendToUser(eq(userId.toString()), eq("/queue/delivered"), any());
     }

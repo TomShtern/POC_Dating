@@ -35,8 +35,8 @@ public class RabbitMQConfig {
     @Bean
     public Queue userRegisteredQueue() {
         return QueueBuilder.durable(RabbitMQConstants.USER_REGISTERED_QUEUE)
-                .withArgument("x-dead-letter-exchange", RabbitMQConstants.DEAD_LETTER_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", RabbitMQConstants.DEAD_LETTER_KEY)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_EXCHANGE_ARG, RabbitMQConstants.DEAD_LETTER_EXCHANGE)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_ROUTING_KEY_ARG, RabbitMQConstants.DEAD_LETTER_KEY)
                 .build();
     }
 
@@ -46,8 +46,8 @@ public class RabbitMQConfig {
     @Bean
     public Queue userUpdatedQueue() {
         return QueueBuilder.durable(RabbitMQConstants.USER_UPDATED_QUEUE)
-                .withArgument("x-dead-letter-exchange", RabbitMQConstants.DEAD_LETTER_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", RabbitMQConstants.DEAD_LETTER_KEY)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_EXCHANGE_ARG, RabbitMQConstants.DEAD_LETTER_EXCHANGE)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_ROUTING_KEY_ARG, RabbitMQConstants.DEAD_LETTER_KEY)
                 .build();
     }
 
@@ -57,8 +57,8 @@ public class RabbitMQConfig {
     @Bean
     public Queue userDeletedQueue() {
         return QueueBuilder.durable(RabbitMQConstants.USER_DELETED_QUEUE)
-                .withArgument("x-dead-letter-exchange", RabbitMQConstants.DEAD_LETTER_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", RabbitMQConstants.DEAD_LETTER_KEY)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_EXCHANGE_ARG, RabbitMQConstants.DEAD_LETTER_EXCHANGE)
+                .withArgument(RabbitMQConstants.DEAD_LETTER_ROUTING_KEY_ARG, RabbitMQConstants.DEAD_LETTER_KEY)
                 .build();
     }
 
@@ -104,7 +104,7 @@ public class RabbitMQConfig {
      * RabbitMQ template configured with JSON converter.
      */
     @Bean
-    public RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory) {
+    public RabbitTemplate rabbitTemplate(@org.springframework.lang.NonNull ConnectionFactory connectionFactory) {
         RabbitTemplate rabbitTemplate = new RabbitTemplate(connectionFactory);
         rabbitTemplate.setMessageConverter(jsonMessageConverter());
         return rabbitTemplate;

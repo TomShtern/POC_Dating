@@ -13,6 +13,9 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.lang.NonNull;
+
+import java.time.Instant;
 
 /**
  * Event listener for user-related events from User Service.
@@ -33,7 +36,7 @@ public class UserEventListener {
      * @param event User registered event
      */
     @RabbitListener(queues = RabbitMQConstants.MATCH_USER_REGISTERED_QUEUE)
-    public void handleUserRegistered(UserRegisteredEvent event) {
+    public void handleUserRegistered(@NonNull UserRegisteredEvent event) {
         log.info("Received UserRegisteredEvent: userId={}", event.getUserId());
 
         try {
@@ -53,7 +56,7 @@ public class UserEventListener {
      * @param event User updated event
      */
     @RabbitListener(queues = RabbitMQConstants.MATCH_USER_UPDATED_QUEUE)
-    public void handleUserUpdated(UserUpdatedEvent event) {
+    public void handleUserUpdated(@NonNull UserUpdatedEvent event) {
         log.info("Received UserUpdatedEvent: userId={}", event.getUserId());
 
         try {
@@ -79,7 +82,7 @@ public class UserEventListener {
      */
     @RabbitListener(queues = RabbitMQConstants.MATCH_USER_DELETED_QUEUE)
     @Transactional
-    public void handleUserDeleted(UserDeletedEvent event) {
+    public void handleUserDeleted(@NonNull UserDeletedEvent event) {
         log.info("Received UserDeletedEvent: userId={}, hardDelete={}",
                 event.getUserId(), event.isHardDelete());
 
@@ -91,7 +94,7 @@ public class UserEventListener {
             int endedMatches = 0;
             for (var match : matches) {
                 if (match.isActive()) {
-                    match.setEndedAt(java.time.Instant.now());
+                    match.setEndedAt(Instant.now());
                     matchRepository.save(match);
                     endedMatches++;
                 }

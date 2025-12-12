@@ -112,10 +112,10 @@ class GenderPreferenceScorerTest {
     @Test
     @DisplayName("Both bisexual should match")
     void testBothBisexual() {
-        // Person interested in both
-        User user = createUser("FEMALE", Set.of("MALE", "FEMALE"));
-        // Person interested in both
-        User candidate = createUser("OTHER", Set.of("MALE", "FEMALE", "OTHER"));
+        // Person interested in both genders
+        User user = createUser("FEMALE", Set.of("MALE", "FEMALE", "OTHER"));
+        // Person interested in both genders
+        User candidate = createUser("MALE", Set.of("MALE", "FEMALE", "OTHER"));
 
         double score = scorer.calculateScore(user, candidate);
 

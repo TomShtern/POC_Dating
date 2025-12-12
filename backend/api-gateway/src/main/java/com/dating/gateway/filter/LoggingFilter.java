@@ -43,9 +43,8 @@ public class LoggingFilter implements GlobalFilter, Ordered {
                     long duration = start != null ? System.currentTimeMillis() - start : 0;
 
                     ServerHttpResponse response = exchange.getResponse();
-                    int statusCode = response.getStatusCode() != null
-                            ? response.getStatusCode().value()
-                            : 0;
+                    var status = response.getStatusCode();
+                    int statusCode = status != null ? status.value() : 0;
 
                     log.info("Response: {} {} - Status: {} - Duration: {}ms",
                             method, path, statusCode, duration);

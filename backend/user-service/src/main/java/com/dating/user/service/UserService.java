@@ -43,7 +43,7 @@ public class UserService {
      */
     @Cacheable(value = CacheConfig.USERS_CACHE, key = "#userId")
     @Transactional(readOnly = true)
-    public UserResponse getUserById(UUID userId) {
+    public UserResponse getUserById(@org.springframework.lang.NonNull UUID userId) {
         log.debug("Getting user: {}", userId);
 
         User user = userRepository.findById(userId)
@@ -65,7 +65,8 @@ public class UserService {
             @CacheEvict(value = CacheConfig.USER_BY_EMAIL_CACHE, allEntries = true)
     })
     @Transactional
-    public UserResponse updateUser(UUID userId, UpdateUserRequest request) {
+    public UserResponse updateUser(@org.springframework.lang.NonNull UUID userId,
+            @org.springframework.lang.NonNull UpdateUserRequest request) {
         log.debug("Updating user: {}", userId);
 
         User user = userRepository.findById(userId)
@@ -112,7 +113,7 @@ public class UserService {
             @CacheEvict(value = CacheConfig.USER_PREFERENCES_CACHE, key = "#userId")
     })
     @Transactional
-    public void deleteUser(UUID userId) {
+    public void deleteUser(@org.springframework.lang.NonNull UUID userId) {
         log.debug("Deleting user: {}", userId);
 
         User user = userRepository.findById(userId)
