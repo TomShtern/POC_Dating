@@ -35,6 +35,7 @@ import static org.mockito.Mockito.*;
  * Unit tests for MatchService.
  */
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class MatchServiceTest {
 
     @Mock
@@ -54,6 +55,7 @@ class MatchServiceTest {
     private UUID matchId;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         userId = UUID.randomUUID();
         otherUserId = UUID.randomUUID();
@@ -134,8 +136,9 @@ class MatchServiceTest {
         when(matchRepository.findById(matchId)).thenReturn(Optional.empty());
 
         // Act & Assert
-        assertThrows(MatchNotFoundException.class, () ->
-                matchService.getMatchDetails(matchId, userId));
+        MatchNotFoundException exception = assertThrows(MatchNotFoundException.class,
+                () -> matchService.getMatchDetails(matchId, userId));
+        assertNotNull(exception);
     }
 
     @Test
@@ -155,8 +158,9 @@ class MatchServiceTest {
         when(matchRepository.findById(matchId)).thenReturn(Optional.of(match));
 
         // Act & Assert
-        assertThrows(UnauthorizedMatchAccessException.class, () ->
-                matchService.getMatchDetails(matchId, userId));
+        UnauthorizedMatchAccessException exception = assertThrows(UnauthorizedMatchAccessException.class,
+                () -> matchService.getMatchDetails(matchId, userId));
+        assertNotNull(exception);
     }
 
     @Test
@@ -184,8 +188,9 @@ class MatchServiceTest {
         when(matchRepository.findByIdAndUserId(matchId, userId)).thenReturn(Optional.empty());
 
         // Act & Assert
-        assertThrows(MatchNotFoundException.class, () ->
-                matchService.unmatch(matchId, userId));
+        MatchNotFoundException exception = assertThrows(MatchNotFoundException.class,
+                () -> matchService.unmatch(matchId, userId));
+        assertNotNull(exception);
 
         verify(matchRepository, never()).save(any(Match.class));
     }
@@ -200,8 +205,9 @@ class MatchServiceTest {
         when(matchRepository.findByIdAndUserId(matchId, userId)).thenReturn(Optional.of(match));
 
         // Act & Assert
-        assertThrows(IllegalStateException.class, () ->
-                matchService.unmatch(matchId, userId));
+        IllegalStateException exception = assertThrows(IllegalStateException.class,
+                () -> matchService.unmatch(matchId, userId));
+        assertNotNull(exception);
 
         verify(matchRepository, never()).save(any(Match.class));
     }

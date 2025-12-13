@@ -27,11 +27,13 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * ============================================================================
  */
+@SuppressWarnings("null")
 class AgeCompatibilityScorerTest {
 
     private AgeCompatibilityScorer scorer;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         scorer = new AgeCompatibilityScorer();
         // Set weight via reflection (normally injected by Spring)
@@ -142,7 +144,7 @@ class AgeCompatibilityScorerTest {
     void testMissingDateOfBirth() {
         User user = User.builder()
                 .id(UUID.randomUUID())
-                .dateOfBirth(null)  // Missing
+                .dateOfBirth(null) // Missing
                 .minAgePreference(20)
                 .maxAgePreference(30)
                 .build();

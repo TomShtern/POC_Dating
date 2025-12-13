@@ -28,7 +28,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class ChatWebSocketControllerTest {
+
+    private static final String TEST_USER = "testuser";
+    private static final String HELLO_MSG = "Hello!";
+    private static final String QUEUE_MESSAGES = "/queue/messages";
+    private static final String QUEUE_DELIVERED = "/queue/delivered";
+    private static final String QUEUE_TYPING = "/queue/typing";
+    private static final String QUEUE_READ = "/queue/read";
 
     @Mock
     private ChatMessageService chatMessageService;
@@ -55,13 +63,13 @@ class ChatWebSocketControllerTest {
         userId = UUID.randomUUID();
         otherUserId = UUID.randomUUID();
         matchId = UUID.randomUUID();
-        principal = new StompPrincipal(userId.toString(), "testuser");
+        principal = new StompPrincipal(userId.toString(), TEST_USER);
     }
 
     @Test
     @SuppressWarnings("null")
-    void sendMessage_shouldSaveAndBroadcastMessage() {
-        SendMessageRequest request = new SendMessageRequest(matchId, "Hello!", MessageType.TEXT, null, null);
+    void sendMessageShouldSaveAndBroadcastMessage() {
+        SendMessageRequest request = new SendMessageRequest(matchId, HELLO_MSG, MessageType.TEXT, null, null);
 
         when(chatMessageService.isUserInMatch(userId, matchId)).thenReturn(true);
         when(chatMessageService.saveMessage(any(), any(), any(), any(), any()))
@@ -69,24 +77,24 @@ class ChatWebSocketControllerTest {
                         UUID.randomUUID(),
                         matchId,
                         userId,
-                        "testuser",
-                        "Hello!",
+                        TEST_USER,
+                        HELLO_MSG,
                         MessageType.TEXT,
                         Instant.now()));
         when(chatMessageService.getOtherUserId(matchId, userId)).thenReturn(otherUserId);
 
         controller.sendMessage(request, principal);
 
-        verify(chatMessageService).saveMessage(matchId, userId, "testuser", "Hello!",
+        verify(chatMessageService).saveMessage(matchId, userId, TEST_USER, HELLO_MSG,
                 MessageType.TEXT);
-        verify(messagingTemplate).convertAndSendToUser(eq(otherUserId.toString()), eq("/queue/messages"), any());
-        verify(messagingTemplate).convertAndSendToUser(eq(userId.toString()), eq("/queue/delivered"),
+        verify(messagingTemplate).convertAndSendToUser(eq(otherUserId.toString()), eq(QUEUE_MESSAGES), any());
+        verify(messagingTemplate).convertAndSendToUser(eq(userId.toString()), eq(QUEUE_DELIVERED),
                 any(Object.class));
     }
 
     @Test
-    void sendMessage_shouldThrowExceptionWhenNotAuthorized() {
-        SendMessageRequest request = new SendMessageRequest(matchId, "Hello!", MessageType.TEXT, null, null);
+    void sendMessageShouldThrowExceptionWhenNotAuthorized() {
+        SendMessageRequest request = new SendMessageRequest(matchId, HELLO_MSG, MessageType.TEXT, null, null);
         when(chatMessageService.isUserInMatch(userId, matchId)).thenReturn(false);
 
         assertThatThrownBy(() -> controller.sendMessage(request, principal))
@@ -96,8 +104,8 @@ class ChatWebSocketControllerTest {
     }
 
     @Test
-    void sendMessage_shouldThrowExceptionWhenPrincipalIsNull() {
-        SendMessageRequest request = new SendMessageRequest(matchId, "Hello!", MessageType.TEXT, null, null);
+    void sendMessageShouldThrowExceptionWhenPrincipalIsNull() {
+        SendMessageRequest request = new SendMessageRequest(matchId, HELLO_MSG, MessageType.TEXT, null, null);
 
         assertThatThrownBy(() -> controller.sendMessage(request, null))
                 .isInstanceOf(AccessDeniedException.class)
@@ -105,7 +113,7 @@ class ChatWebSocketControllerTest {
     }
 
     @Test
-    void typing_shouldBroadcastTypingIndicator() {
+    void typingShouldBroadcastTypingIndicator() {
         TypingIndicator indicator = new TypingIndicator(matchId, true);
 
         when(chatMessageService.isUserInMatch(userId, matchId)).thenReturn(true);
@@ -114,11 +122,11 @@ class ChatWebSocketControllerTest {
         controller.typing(indicator, principal);
         @SuppressWarnings("null")
         String otherUserIdStr = otherUserId.toString();
-        verify(messagingTemplate).convertAndSendToUser(eq(otherUserIdStr), eq("/queue/typing"), any());
+        verify(messagingTemplate).convertAndSendToUser(eq(otherUserIdStr), eq(QUEUE_TYPING), any());
     }
 
     @Test
-    void typing_shouldSilentlyIgnoreWhenNotAuthorized() {
+    void typingShouldSilentlyIgnoreWhenNotAuthorized() {
         TypingIndicator indicator = new TypingIndicator(matchId, true);
         when(chatMessageService.isUserInMatch(userId, matchId)).thenReturn(false);
 
@@ -128,7 +136,7 @@ class ChatWebSocketControllerTest {
     }
 
     @Test
-    void markRead_shouldUpdateAndNotify() {
+    void markReadShouldUpdateAndNotify() {
         UUID lastReadMessageId = UUID.randomUUID();
         MarkReadRequest request = new MarkReadRequest(matchId, lastReadMessageId);
 
@@ -140,11 +148,11 @@ class ChatWebSocketControllerTest {
         verify(chatMessageService).markMessagesAsRead(matchId, userId, lastReadMessageId);
         @SuppressWarnings("null")
         String otherUserIdStr = otherUserId.toString();
-        verify(messagingTemplate).convertAndSendToUser(eq(otherUserIdStr), eq("/queue/read"), any());
+        verify(messagingTemplate).convertAndSendToUser(eq(otherUserIdStr), eq(QUEUE_READ), any());
     }
 
     @Test
-    void markRead_shouldThrowExceptionWhenNotAuthorized() {
+    void markReadShouldThrowExceptionWhenNotAuthorized() {
         UUID lastReadMessageId = UUID.randomUUID();
         MarkReadRequest request = new MarkReadRequest(matchId, lastReadMessageId);
         when(chatMessageService.isUserInMatch(userId, matchId)).thenReturn(false);

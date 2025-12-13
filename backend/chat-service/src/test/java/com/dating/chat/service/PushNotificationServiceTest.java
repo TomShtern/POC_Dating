@@ -22,7 +22,15 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class PushNotificationServiceTest {
+
+    private static final String USER_ID = "user1";
+    private static final String TOKEN = "token123";
+    private static final String PLATFORM_FCM = "fcm";
+    private static final String PLATFORM_WEB = "web";
+    private static final String KEY_PREFIX_TOKEN = "push:token:";
+    private static final String KEY_PREFIX_SUBSCRIPTIONS = "push:subscriptions:";
 
     @Mock
     private RedisTemplate<String, String> redisTemplate;
@@ -39,6 +47,7 @@ class PushNotificationServiceTest {
     private PushNotificationService pushNotificationService;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         pushNotificationService = new PushNotificationService(redisTemplate, presenceService);
         ReflectionTestUtils.setField(pushNotificationService, "pushEnabled", true);
@@ -48,32 +57,33 @@ class PushNotificationServiceTest {
     }
 
     @Test
-    void registerPushToken_Success() {
-        pushNotificationService.registerPushToken("user1", "token123", "fcm");
+    void registerPushTokenShouldSucceed() {
+        pushNotificationService.registerPushToken(USER_ID, TOKEN, PLATFORM_FCM);
 
-        verify(valueOperations).set(eq("push:token:user1:fcm"), eq("token123"), any(Duration.class));
-        verify(setOperations).add("push:subscriptions:user1", "fcm");
+        verify(valueOperations).set(eq(KEY_PREFIX_TOKEN + USER_ID + ":" + PLATFORM_FCM), eq(TOKEN),
+                any(Duration.class));
+        verify(setOperations).add(KEY_PREFIX_SUBSCRIPTIONS + USER_ID, PLATFORM_FCM);
     }
 
     @Test
-    void registerPushToken_WhenDisabled_DoesNothing() {
+    void registerPushTokenShouldDoNothingWhenDisabled() {
         ReflectionTestUtils.setField(pushNotificationService, "pushEnabled", false);
 
-        pushNotificationService.registerPushToken("user1", "token123", "fcm");
+        pushNotificationService.registerPushToken(USER_ID, TOKEN, PLATFORM_FCM);
 
         verify(valueOperations, never()).set(anyString(), anyString(), any(Duration.class));
     }
 
     @Test
-    void unregisterPushToken_DeletesToken() {
-        pushNotificationService.unregisterPushToken("user1", "fcm");
+    void unregisterPushTokenShouldDeleteToken() {
+        pushNotificationService.unregisterPushToken(USER_ID, PLATFORM_FCM);
 
-        verify(redisTemplate).delete("push:token:user1:fcm");
-        verify(setOperations).remove("push:subscriptions:user1", "fcm");
+        verify(redisTemplate).delete(KEY_PREFIX_TOKEN + USER_ID + ":" + PLATFORM_FCM);
+        verify(setOperations).remove(KEY_PREFIX_SUBSCRIPTIONS + USER_ID, PLATFORM_FCM);
     }
 
     @Test
-    void sendMessageNotification_WhenUserOnline_SkipsNotification() {
+    void sendMessageNotificationShouldSkipWhenUserOnline() {
         UUID recipientId = UUID.randomUUID();
         ChatMessageEvent message = createTestMessage();
 
@@ -85,22 +95,22 @@ class PushNotificationServiceTest {
     }
 
     @Test
-    void sendMessageNotification_WhenUserOffline_SendsNotification() {
+    void sendMessageNotificationShouldSendWhenUserOffline() {
         UUID recipientId = UUID.randomUUID();
         ChatMessageEvent message = createTestMessage();
 
         when(presenceService.isOnline(recipientId.toString())).thenReturn(false);
-        when(setOperations.members("push:subscriptions:" + recipientId)).thenReturn(Set.of("fcm"));
-        when(valueOperations.get("push:token:" + recipientId + ":fcm")).thenReturn("token123");
+        when(setOperations.members(KEY_PREFIX_SUBSCRIPTIONS + recipientId)).thenReturn(Set.of(PLATFORM_FCM));
+        when(valueOperations.get(KEY_PREFIX_TOKEN + recipientId + ":" + PLATFORM_FCM)).thenReturn(TOKEN);
 
         pushNotificationService.sendMessageNotification(recipientId, message);
 
-        verify(setOperations).members("push:subscriptions:" + recipientId);
-        verify(valueOperations).get("push:token:" + recipientId + ":fcm");
+        verify(setOperations).members(KEY_PREFIX_SUBSCRIPTIONS + recipientId);
+        verify(valueOperations).get(KEY_PREFIX_TOKEN + recipientId + ":" + PLATFORM_FCM);
     }
 
     @Test
-    void sendMessageNotification_WhenDisabled_DoesNothing() {
+    void sendMessageNotificationShouldDoNothingWhenDisabled() {
         ReflectionTestUtils.setField(pushNotificationService, "pushEnabled", false);
 
         pushNotificationService.sendMessageNotification(UUID.randomUUID(), createTestMessage());
@@ -109,11 +119,11 @@ class PushNotificationServiceTest {
     }
 
     @Test
-    void sendMessageNotification_NoSubscriptions_DoesNothing() {
+    void sendMessageNotificationShouldDoNothingWhenNoSubscriptions() {
         UUID recipientId = UUID.randomUUID();
 
         when(presenceService.isOnline(recipientId.toString())).thenReturn(false);
-        when(setOperations.members("push:subscriptions:" + recipientId)).thenReturn(null);
+        when(setOperations.members(KEY_PREFIX_SUBSCRIPTIONS + recipientId)).thenReturn(null);
 
         pushNotificationService.sendMessageNotification(recipientId, createTestMessage());
 
@@ -121,24 +131,24 @@ class PushNotificationServiceTest {
     }
 
     @Test
-    void sendMessageNotification_MultipleSubscriptions_SendsToAll() {
+    void sendMessageNotificationShouldSendToAllSubscriptions() {
         UUID recipientId = UUID.randomUUID();
         ChatMessageEvent message = createTestMessage();
 
         when(presenceService.isOnline(recipientId.toString())).thenReturn(false);
-        when(setOperations.members("push:subscriptions:" + recipientId))
-                .thenReturn(Set.of("fcm", "web"));
-        when(valueOperations.get("push:token:" + recipientId + ":fcm")).thenReturn("fcm-token");
-        when(valueOperations.get("push:token:" + recipientId + ":web")).thenReturn("web-endpoint");
+        when(setOperations.members(KEY_PREFIX_SUBSCRIPTIONS + recipientId))
+                .thenReturn(Set.of(PLATFORM_FCM, PLATFORM_WEB));
+        when(valueOperations.get(KEY_PREFIX_TOKEN + recipientId + ":" + PLATFORM_FCM)).thenReturn("fcm-token");
+        when(valueOperations.get(KEY_PREFIX_TOKEN + recipientId + ":" + PLATFORM_WEB)).thenReturn("web-endpoint");
 
         pushNotificationService.sendMessageNotification(recipientId, message);
 
-        verify(valueOperations).get("push:token:" + recipientId + ":fcm");
-        verify(valueOperations).get("push:token:" + recipientId + ":web");
+        verify(valueOperations).get(KEY_PREFIX_TOKEN + recipientId + ":" + PLATFORM_FCM);
+        verify(valueOperations).get(KEY_PREFIX_TOKEN + recipientId + ":" + PLATFORM_WEB);
     }
 
     @Test
-    void isEnabled_ReturnsCorrectValue() {
+    void isEnabledShouldReturnCorrectValue() {
         assertTrue(pushNotificationService.isEnabled());
 
         ReflectionTestUtils.setField(pushNotificationService, "pushEnabled", false);
@@ -146,12 +156,11 @@ class PushNotificationServiceTest {
     }
 
     @Test
-    void registerPushToken_RedisError_DoesNotThrow() {
+    void registerPushTokenShouldNotThrowOnRedisError() {
         doThrow(new RuntimeException("Redis error"))
                 .when(valueOperations).set(anyString(), anyString(), any(Duration.class));
 
-        assertDoesNotThrow(() ->
-                pushNotificationService.registerPushToken("user1", "token", "fcm"));
+        assertDoesNotThrow(() -> pushNotificationService.registerPushToken(USER_ID, "token", PLATFORM_FCM));
     }
 
     private ChatMessageEvent createTestMessage() {
@@ -162,7 +171,6 @@ class PushNotificationServiceTest {
                 "John",
                 "Hello, this is a test message",
                 MessageType.TEXT,
-                Instant.now()
-        );
+                Instant.now());
     }
 }

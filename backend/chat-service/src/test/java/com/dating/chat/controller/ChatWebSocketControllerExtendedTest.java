@@ -1,5 +1,21 @@
 package com.dating.chat.controller;
 
+import java.time.Instant;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import org.mockito.Mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+
 import com.dating.chat.dto.websocket.ChatMessageEvent;
 import com.dating.chat.dto.websocket.MessageType;
 import com.dating.chat.dto.websocket.SendMessageRequest;
@@ -8,199 +24,187 @@ import com.dating.chat.service.ChatMessageService;
 import com.dating.chat.service.IdempotencyService;
 import com.dating.chat.service.PresenceService;
 import com.dating.chat.service.PushNotificationService;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
-
-import java.time.Instant;
-import java.util.UUID;
-
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class ChatWebSocketControllerExtendedTest {
 
-    @Mock
-    private ChatMessageService chatMessageService;
+        private static final String DEFAULT_USER_NAME = "John";
+        private static final String DEFAULT_MESSAGE_CONTENT = "Hello";
+        private static final String IDEMPOTENCY_KEY = "idempotency-key-123";
 
-    @Mock
-    private SimpMessagingTemplate messagingTemplate;
+        @Mock
+        private ChatMessageService chatMessageService;
 
-    @Mock
-    private IdempotencyService idempotencyService;
+        @Mock
+        private SimpMessagingTemplate messagingTemplate;
 
-    @Mock
-    private PresenceService presenceService;
+        @Mock
+        private IdempotencyService idempotencyService;
 
-    @Mock
-    private PushNotificationService pushNotificationService;
+        @Mock
+        private PresenceService presenceService;
 
-    private ChatWebSocketController controller;
+        @Mock
+        private PushNotificationService pushNotificationService;
 
-    @BeforeEach
-    void setUp() {
-        controller = new ChatWebSocketController(
-                chatMessageService,
-                messagingTemplate,
-                idempotencyService,
-                presenceService,
-                pushNotificationService
-        );
-    }
+        private ChatWebSocketController controller;
 
-    @Test
-    void sendMessage_WithIdempotencyKey_ChecksDuplicates() {
-        UUID userId = UUID.randomUUID();
-        UUID matchId = UUID.randomUUID();
-        UUID recipientId = UUID.randomUUID();
-        StompPrincipal principal = new StompPrincipal(userId.toString(), "John");
+        @BeforeEach
+        @SuppressWarnings("unused")
+        void setUp() {
+                controller = new ChatWebSocketController(
+                                chatMessageService,
+                                messagingTemplate,
+                                idempotencyService,
+                                presenceService,
+                                pushNotificationService);
+        }
 
-        SendMessageRequest request = new SendMessageRequest(
-                matchId, "Hello", MessageType.TEXT, "idempotency-key-123", null
-        );
+        @Test
+        void sendMessageWithIdempotencyKeyChecksDuplicates() {
+                UUID userId = UUID.randomUUID();
+                UUID matchId = UUID.randomUUID();
+                UUID recipientId = UUID.randomUUID();
+                StompPrincipal principal = new StompPrincipal(userId.toString(), DEFAULT_USER_NAME);
 
-        when(idempotencyService.checkAndSet(userId.toString(), "idempotency-key-123")).thenReturn(true);
-        when(chatMessageService.isUserInMatch(userId, matchId)).thenReturn(true);
-        when(chatMessageService.getOtherUserId(matchId, userId)).thenReturn(recipientId);
-        when(chatMessageService.saveMessage(eq(matchId), eq(userId), eq("John"), eq("Hello"), eq(MessageType.TEXT)))
-                .thenReturn(createTestMessageEvent(matchId, userId, recipientId));
-        when(presenceService.isOnline(recipientId.toString())).thenReturn(true);
+                SendMessageRequest request = new SendMessageRequest(
+                                matchId, DEFAULT_MESSAGE_CONTENT, MessageType.TEXT, IDEMPOTENCY_KEY, null);
 
-        controller.sendMessage(request, principal);
+                when(idempotencyService.checkAndSet(userId.toString(), IDEMPOTENCY_KEY)).thenReturn(true);
+                when(chatMessageService.isUserInMatch(userId, matchId)).thenReturn(true);
+                when(chatMessageService.getOtherUserId(matchId, userId)).thenReturn(recipientId);
+                when(chatMessageService.saveMessage(eq(matchId), eq(userId), eq(DEFAULT_USER_NAME),
+                                eq(DEFAULT_MESSAGE_CONTENT), eq(MessageType.TEXT)))
+                                .thenReturn(createTestMessageEvent(matchId, userId));
+                when(presenceService.isOnline(recipientId.toString())).thenReturn(true);
 
-        verify(idempotencyService).checkAndSet(userId.toString(), "idempotency-key-123");
-        verify(chatMessageService).saveMessage(eq(matchId), eq(userId), eq("John"), eq("Hello"), eq(MessageType.TEXT));
-    }
+                controller.sendMessage(request, principal);
 
-    @Test
-    void sendMessage_DuplicateIdempotencyKey_IgnoresMessage() {
-        UUID userId = UUID.randomUUID();
-        UUID matchId = UUID.randomUUID();
-        StompPrincipal principal = new StompPrincipal(userId.toString(), "John");
+                verify(idempotencyService).checkAndSet(userId.toString(), IDEMPOTENCY_KEY);
+                verify(chatMessageService).saveMessage(eq(matchId), eq(userId), eq(DEFAULT_USER_NAME),
+                                eq(DEFAULT_MESSAGE_CONTENT), eq(MessageType.TEXT));
+        }
 
-        SendMessageRequest request = new SendMessageRequest(
-                matchId, "Hello", MessageType.TEXT, "duplicate-key", null
-        );
+        @Test
+        void sendMessageDuplicateIdempotencyKeyIgnoresMessage() {
+                UUID userId = UUID.randomUUID();
+                UUID matchId = UUID.randomUUID();
+                StompPrincipal principal = new StompPrincipal(userId.toString(), DEFAULT_USER_NAME);
 
-        when(idempotencyService.checkAndSet(userId.toString(), "duplicate-key")).thenReturn(false);
+                SendMessageRequest request = new SendMessageRequest(
+                                matchId, DEFAULT_MESSAGE_CONTENT, MessageType.TEXT, "duplicate-key", null);
 
-        controller.sendMessage(request, principal);
+                when(idempotencyService.checkAndSet(userId.toString(), "duplicate-key")).thenReturn(false);
 
-        verify(chatMessageService, never()).saveMessage(any(), any(), any(), any(), any());
-        verify(messagingTemplate, never()).convertAndSendToUser(anyString(), anyString(), any());
-    }
+                controller.sendMessage(request, principal);
 
-    @Test
-    void sendMessage_RecipientOnline_MarksAsDelivered() {
-        UUID userId = UUID.randomUUID();
-        UUID matchId = UUID.randomUUID();
-        UUID recipientId = UUID.randomUUID();
-        UUID messageId = UUID.randomUUID();
-        StompPrincipal principal = new StompPrincipal(userId.toString(), "John");
+                verify(chatMessageService, never()).saveMessage(any(), any(), any(), any(), any());
+                verify(messagingTemplate, never()).convertAndSendToUser(anyString(), anyString(), any());
+        }
 
-        SendMessageRequest request = new SendMessageRequest(
-                matchId, "Hello", MessageType.TEXT, null, null
-        );
+        @Test
+        void sendMessageRecipientOnlineMarksAsDelivered() {
+                UUID userId = UUID.randomUUID();
+                UUID matchId = UUID.randomUUID();
+                UUID recipientId = UUID.randomUUID();
+                UUID messageId = UUID.randomUUID();
+                StompPrincipal principal = new StompPrincipal(userId.toString(), DEFAULT_USER_NAME);
 
-        ChatMessageEvent savedMessage = new ChatMessageEvent(
-                messageId, matchId, userId, "John", "Hello", MessageType.TEXT, Instant.now()
-        );
+                SendMessageRequest request = new SendMessageRequest(
+                                matchId, DEFAULT_MESSAGE_CONTENT, MessageType.TEXT, null, null);
 
-        when(chatMessageService.isUserInMatch(userId, matchId)).thenReturn(true);
-        when(chatMessageService.getOtherUserId(matchId, userId)).thenReturn(recipientId);
-        when(chatMessageService.saveMessage(any(), any(), any(), any(), any())).thenReturn(savedMessage);
-        when(presenceService.isOnline(recipientId.toString())).thenReturn(true);
+                ChatMessageEvent savedMessage = new ChatMessageEvent(
+                                messageId, matchId, userId, DEFAULT_USER_NAME, DEFAULT_MESSAGE_CONTENT,
+                                MessageType.TEXT, Instant.now());
 
-        controller.sendMessage(request, principal);
+                when(chatMessageService.isUserInMatch(userId, matchId)).thenReturn(true);
+                when(chatMessageService.getOtherUserId(matchId, userId)).thenReturn(recipientId);
+                when(chatMessageService.saveMessage(any(), any(), any(), any(), any())).thenReturn(savedMessage);
+                when(presenceService.isOnline(recipientId.toString())).thenReturn(true);
 
-        verify(chatMessageService).markMessageAsDelivered(messageId);
-        verify(pushNotificationService, never()).sendMessageNotification(any(), any());
-    }
+                controller.sendMessage(request, principal);
 
-    @Test
-    void sendMessage_RecipientOffline_SendsPushNotification() {
-        UUID userId = UUID.randomUUID();
-        UUID matchId = UUID.randomUUID();
-        UUID recipientId = UUID.randomUUID();
-        UUID messageId = UUID.randomUUID();
-        StompPrincipal principal = new StompPrincipal(userId.toString(), "John");
+                verify(chatMessageService).markMessageAsDelivered(messageId);
+                verify(pushNotificationService, never()).sendMessageNotification(any(), any());
+        }
 
-        SendMessageRequest request = new SendMessageRequest(
-                matchId, "Hello", MessageType.TEXT, null, null
-        );
+        @Test
+        void sendMessageRecipientOfflineSendsPushNotification() {
+                UUID userId = UUID.randomUUID();
+                UUID matchId = UUID.randomUUID();
+                UUID recipientId = UUID.randomUUID();
+                UUID messageId = UUID.randomUUID();
+                StompPrincipal principal = new StompPrincipal(userId.toString(), DEFAULT_USER_NAME);
 
-        ChatMessageEvent savedMessage = new ChatMessageEvent(
-                messageId, matchId, userId, "John", "Hello", MessageType.TEXT, Instant.now()
-        );
+                SendMessageRequest request = new SendMessageRequest(
+                                matchId, DEFAULT_MESSAGE_CONTENT, MessageType.TEXT, null, null);
 
-        when(chatMessageService.isUserInMatch(userId, matchId)).thenReturn(true);
-        when(chatMessageService.getOtherUserId(matchId, userId)).thenReturn(recipientId);
-        when(chatMessageService.saveMessage(any(), any(), any(), any(), any())).thenReturn(savedMessage);
-        when(presenceService.isOnline(recipientId.toString())).thenReturn(false);
+                ChatMessageEvent savedMessage = new ChatMessageEvent(
+                                messageId, matchId, userId, DEFAULT_USER_NAME, DEFAULT_MESSAGE_CONTENT,
+                                MessageType.TEXT, Instant.now());
 
-        controller.sendMessage(request, principal);
+                when(chatMessageService.isUserInMatch(userId, matchId)).thenReturn(true);
+                when(chatMessageService.getOtherUserId(matchId, userId)).thenReturn(recipientId);
+                when(chatMessageService.saveMessage(any(), any(), any(), any(), any())).thenReturn(savedMessage);
+                when(presenceService.isOnline(recipientId.toString())).thenReturn(false);
 
-        verify(chatMessageService, never()).markMessageAsDelivered(any());
-        verify(pushNotificationService).sendMessageNotification(recipientId, savedMessage);
-    }
+                controller.sendMessage(request, principal);
 
-    @Test
-    void sendMessage_WithoutIdempotencyKey_SkipsCheck() {
-        UUID userId = UUID.randomUUID();
-        UUID matchId = UUID.randomUUID();
-        UUID recipientId = UUID.randomUUID();
-        StompPrincipal principal = new StompPrincipal(userId.toString(), "John");
+                verify(chatMessageService, never()).markMessageAsDelivered(any());
+                verify(pushNotificationService).sendMessageNotification(recipientId, savedMessage);
+        }
 
-        SendMessageRequest request = new SendMessageRequest(
-                matchId, "Hello", MessageType.TEXT, null, null
-        );
+        @Test
+        void sendMessageWithoutIdempotencyKeySkipsCheck() {
+                UUID userId = UUID.randomUUID();
+                UUID matchId = UUID.randomUUID();
+                UUID recipientId = UUID.randomUUID();
+                StompPrincipal principal = new StompPrincipal(userId.toString(), DEFAULT_USER_NAME);
 
-        when(chatMessageService.isUserInMatch(userId, matchId)).thenReturn(true);
-        when(chatMessageService.getOtherUserId(matchId, userId)).thenReturn(recipientId);
-        when(chatMessageService.saveMessage(any(), any(), any(), any(), any()))
-                .thenReturn(createTestMessageEvent(matchId, userId, recipientId));
-        when(presenceService.isOnline(recipientId.toString())).thenReturn(true);
+                SendMessageRequest request = new SendMessageRequest(
+                                matchId, DEFAULT_MESSAGE_CONTENT, MessageType.TEXT, null, null);
 
-        controller.sendMessage(request, principal);
+                when(chatMessageService.isUserInMatch(userId, matchId)).thenReturn(true);
+                when(chatMessageService.getOtherUserId(matchId, userId)).thenReturn(recipientId);
+                when(chatMessageService.saveMessage(any(), any(), any(), any(), any()))
+                                .thenReturn(createTestMessageEvent(matchId, userId));
+                when(presenceService.isOnline(recipientId.toString())).thenReturn(true);
 
-        verify(idempotencyService, never()).checkAndSet(anyString(), anyString());
-    }
+                controller.sendMessage(request, principal);
 
-    @Test
-    void sendMessage_WithEmptyIdempotencyKey_SkipsCheck() {
-        UUID userId = UUID.randomUUID();
-        UUID matchId = UUID.randomUUID();
-        UUID recipientId = UUID.randomUUID();
-        StompPrincipal principal = new StompPrincipal(userId.toString(), "John");
+                verify(idempotencyService, never()).checkAndSet(anyString(), anyString());
+        }
 
-        SendMessageRequest request = new SendMessageRequest(
-                matchId, "Hello", MessageType.TEXT, "", null
-        );
+        @Test
+        void sendMessageWithEmptyIdempotencyKeySkipsCheck() {
+                UUID userId = UUID.randomUUID();
+                UUID matchId = UUID.randomUUID();
+                UUID recipientId = UUID.randomUUID();
+                StompPrincipal principal = new StompPrincipal(userId.toString(), DEFAULT_USER_NAME);
 
-        when(chatMessageService.isUserInMatch(userId, matchId)).thenReturn(true);
-        when(chatMessageService.getOtherUserId(matchId, userId)).thenReturn(recipientId);
-        when(chatMessageService.saveMessage(any(), any(), any(), any(), any()))
-                .thenReturn(createTestMessageEvent(matchId, userId, recipientId));
-        when(presenceService.isOnline(recipientId.toString())).thenReturn(true);
+                SendMessageRequest request = new SendMessageRequest(
+                                matchId, DEFAULT_MESSAGE_CONTENT, MessageType.TEXT, "", null);
 
-        controller.sendMessage(request, principal);
+                when(chatMessageService.isUserInMatch(userId, matchId)).thenReturn(true);
+                when(chatMessageService.getOtherUserId(matchId, userId)).thenReturn(recipientId);
+                when(chatMessageService.saveMessage(any(), any(), any(), any(), any()))
+                                .thenReturn(createTestMessageEvent(matchId, userId));
+                when(presenceService.isOnline(recipientId.toString())).thenReturn(true);
 
-        verify(idempotencyService, never()).checkAndSet(anyString(), anyString());
-    }
+                controller.sendMessage(request, principal);
 
-    private ChatMessageEvent createTestMessageEvent(UUID matchId, UUID senderId, UUID recipientId) {
-        return new ChatMessageEvent(
-                UUID.randomUUID(),
-                matchId,
-                senderId,
-                "John",
-                "Hello",
-                MessageType.TEXT,
-                Instant.now()
-        );
-    }
+                verify(idempotencyService, never()).checkAndSet(anyString(), anyString());
+        }
+
+        private ChatMessageEvent createTestMessageEvent(UUID matchId, UUID senderId) {
+                return new ChatMessageEvent(
+                                UUID.randomUUID(),
+                                matchId,
+                                senderId,
+                                DEFAULT_USER_NAME,
+                                DEFAULT_MESSAGE_CONTENT,
+                                MessageType.TEXT,
+                                Instant.now());
+        }
 }

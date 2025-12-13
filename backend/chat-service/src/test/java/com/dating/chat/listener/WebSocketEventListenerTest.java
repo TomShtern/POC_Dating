@@ -18,9 +18,11 @@ import org.springframework.web.socket.messaging.SessionSubscribeEvent;
 import java.util.HashMap;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class WebSocketEventListenerTest {
 
     @Mock
@@ -29,6 +31,7 @@ class WebSocketEventListenerTest {
     private WebSocketEventListener eventListener;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         eventListener = new WebSocketEventListener(presenceService);
     }
@@ -87,6 +90,8 @@ class WebSocketEventListenerTest {
         verify(presenceService).getSessionCount("user123");
     }
 
+    // ... (skipping unchanged)
+
     @Test
     void handleSubscribe_LogsSubscription() {
         TestPrincipal principal = new TestPrincipal("user123");
@@ -100,7 +105,7 @@ class WebSocketEventListenerTest {
         SessionSubscribeEvent event = new SessionSubscribeEvent(this, message);
 
         // Should not throw
-        eventListener.handleSubscribe(event);
+        assertDoesNotThrow(() -> eventListener.handleSubscribe(event));
     }
 
     private Message<byte[]> createMessage(StompCommand command, String sessionId, java.security.Principal principal) {

@@ -4,36 +4,39 @@ import com.dating.match.dto.request.SwipeRequest;
 import com.dating.match.dto.response.SwipeResponse;
 import com.dating.match.service.SwipeService;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
+import org.springframework.lang.NonNull;
 
 /**
  * REST Controller for swipe operations.
  */
 @RestController
 @RequestMapping("/api/matches")
-@RequiredArgsConstructor
-@Slf4j
 public class SwipeController {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(SwipeController.class);
+
     private final SwipeService swipeService;
+
+    public SwipeController(SwipeService swipeService) {
+        this.swipeService = swipeService;
+    }
 
     /**
      * Record a swipe action.
      *
-     * @param userId User ID from X-User-Id header
+     * @param userId  User ID from X-User-Id header
      * @param request Swipe request
      * @return Swipe response (201 Created, or 200 OK if match)
      */
     @PostMapping("/swipes")
     public ResponseEntity<SwipeResponse> recordSwipe(
-            @RequestHeader("X-User-Id") UUID userId,
-            @Valid @RequestBody SwipeRequest request) {
+            @NonNull @RequestHeader("X-User-Id") UUID userId,
+            @NonNull @Valid @RequestBody SwipeRequest request) {
         log.debug("Swipe request from user {}", userId);
 
         SwipeResponse response = swipeService.recordSwipe(userId, request);

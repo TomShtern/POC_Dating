@@ -28,171 +28,183 @@ import static org.mockito.Mockito.*;
  * Unit tests for PreferenceService.
  */
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class PreferenceServiceTest {
 
-    @Mock
-    private UserRepository userRepository;
+        private static final String TEST_EMAIL = "test@example.com";
+        private static final String TEST_USERNAME = "testuser";
+        private static final String GENDER_FEMALE = "FEMALE";
 
-    @Mock
-    private UserPreferenceRepository userPreferenceRepository;
+        private static final String INTEREST_BOTH = "BOTH";
+        private static final String INTEREST_HIKING = "hiking";
+        private static final String INTEREST_MUSIC = "music";
+        private static final String ERROR_USER_NOT_FOUND = "User not found";
+        private static final String ERROR_INVALID_AGE_RANGE = "Minimum age cannot be greater than maximum age";
 
-    @Mock
-    private UserMapper userMapper;
+        @Mock
+        private UserRepository userRepository;
 
-    @InjectMocks
-    private PreferenceService preferenceService;
+        @Mock
+        private UserPreferenceRepository userPreferenceRepository;
 
-    private UUID userId;
-    private User testUser;
-    private UserPreference testPreference;
-    private PreferencesResponse preferencesResponse;
+        @Mock
+        private UserMapper userMapper;
 
-    @BeforeEach
-    void setUp() {
-        userId = UUID.randomUUID();
+        @InjectMocks
+        private PreferenceService preferenceService;
 
-        testUser = User.builder()
-                .id(userId)
-                .email("test@example.com")
-                .username("testuser")
-                .build();
+        private UUID userId;
+        private User testUser;
+        private UserPreference testPreference;
+        private PreferencesResponse preferencesResponse;
 
-        testPreference = UserPreference.builder()
-                .id(UUID.randomUUID())
-                .user(testUser)
-                .minAge(21)
-                .maxAge(35)
-                .maxDistanceKm(50)
-                .interestedIn("FEMALE")
-                .notificationEnabled(true)
-                .build();
+        @BeforeEach
+        @SuppressWarnings("unused")
+        void setUp() {
+                userId = UUID.randomUUID();
 
-        preferencesResponse = PreferencesResponse.builder()
-                .id(testPreference.getId())
-                .userId(userId)
-                .minAge(21)
-                .maxAge(35)
-                .maxDistanceKm(50)
-                .interestedIn("FEMALE")
-                .notificationEnabled(true)
-                .build();
-    }
+                testUser = User.builder()
+                                .id(userId)
+                                .email(TEST_EMAIL)
+                                .username(TEST_USERNAME)
+                                .build();
 
-    @Test
-    @DisplayName("Should get preferences successfully")
-    void testGetPreferences_Success() {
-        // Arrange
-        when(userRepository.existsById(userId)).thenReturn(true);
-        when(userPreferenceRepository.findByUserId(userId)).thenReturn(Optional.of(testPreference));
-        when(userMapper.toPreferencesResponse(testPreference)).thenReturn(preferencesResponse);
+                testPreference = UserPreference.builder()
+                                .id(UUID.randomUUID())
+                                .user(testUser)
+                                .minAge(21)
+                                .maxAge(35)
+                                .maxDistanceKm(50)
+                                .interestedIn(GENDER_FEMALE)
+                                .notificationEnabled(true)
+                                .build();
 
-        // Act
-        PreferencesResponse response = preferenceService.getPreferences(userId);
+                preferencesResponse = PreferencesResponse.builder()
+                                .id(testPreference.getId())
+                                .userId(userId)
+                                .minAge(21)
+                                .maxAge(35)
+                                .maxDistanceKm(50)
+                                .interestedIn(GENDER_FEMALE)
+                                .notificationEnabled(true)
+                                .build();
+        }
 
-        // Assert
-        assertNotNull(response);
-        assertEquals(21, response.getMinAge());
-        assertEquals(35, response.getMaxAge());
-        assertEquals("FEMALE", response.getInterestedIn());
-    }
+        @Test
+        @DisplayName("Should get preferences successfully")
+        void getPreferencesShouldSucceed() {
+                // Arrange
+                when(userRepository.existsById(userId)).thenReturn(true);
+                when(userPreferenceRepository.findByUserId(userId)).thenReturn(Optional.of(testPreference));
+                when(userMapper.toPreferencesResponse(testPreference)).thenReturn(preferencesResponse);
 
-    @Test
-    @DisplayName("Should throw exception when user not found")
-    void testGetPreferences_UserNotFound() {
-        // Arrange
-        when(userRepository.existsById(userId)).thenReturn(false);
+                // Act
+                PreferencesResponse response = preferenceService.getPreferences(userId);
 
-        // Act & Assert
-        UserNotFoundException exception = assertThrows(
-                UserNotFoundException.class,
-                () -> preferenceService.getPreferences(userId));
+                // Assert
+                assertNotNull(response);
+                assertEquals(21, response.getMinAge());
+                assertEquals(35, response.getMaxAge());
+                assertEquals(GENDER_FEMALE, response.getInterestedIn());
+        }
 
-        assertTrue(exception.getMessage().contains("User not found"));
-    }
+        @Test
+        @DisplayName("Should throw exception when user not found")
+        void getPreferencesShouldThrowWhenUserNotFound() {
+                // Arrange
+                when(userRepository.existsById(userId)).thenReturn(false);
 
-    @Test
-    @DisplayName("Should update preferences successfully")
-    void testUpdatePreferences_Success() {
-        // Arrange
-        UpdatePreferencesRequest request = UpdatePreferencesRequest.builder()
-                .minAge(25)
-                .maxAge(40)
-                .maxDistanceKm(100)
-                .interestedIn("BOTH")
-                .interests(Arrays.asList("hiking", "music"))
-                .notificationEnabled(false)
-                .build();
+                // Act & Assert
+                UserNotFoundException exception = assertThrows(
+                                UserNotFoundException.class,
+                                () -> preferenceService.getPreferences(userId));
 
-        when(userRepository.existsById(userId)).thenReturn(true);
-        when(userPreferenceRepository.findByUserId(userId)).thenReturn(Optional.of(testPreference));
-        when(userPreferenceRepository.save(any(UserPreference.class))).thenReturn(testPreference);
+                assertTrue(exception.getMessage().contains(ERROR_USER_NOT_FOUND));
+        }
 
-        PreferencesResponse updatedResponse = PreferencesResponse.builder()
-                .id(testPreference.getId())
-                .userId(userId)
-                .minAge(25)
-                .maxAge(40)
-                .maxDistanceKm(100)
-                .interestedIn("BOTH")
-                .notificationEnabled(false)
-                .build();
-        when(userMapper.toPreferencesResponse(any(UserPreference.class))).thenReturn(updatedResponse);
+        @Test
+        @DisplayName("Should update preferences successfully")
+        void updatePreferencesShouldSucceed() {
+                // Arrange
+                UpdatePreferencesRequest request = UpdatePreferencesRequest.builder()
+                                .minAge(25)
+                                .maxAge(40)
+                                .maxDistanceKm(100)
+                                .interestedIn(INTEREST_BOTH)
+                                .interests(Arrays.asList(INTEREST_HIKING, INTEREST_MUSIC))
+                                .notificationEnabled(false)
+                                .build();
 
-        // Act
-        PreferencesResponse response = preferenceService.updatePreferences(userId, request);
+                when(userRepository.existsById(userId)).thenReturn(true);
+                when(userPreferenceRepository.findByUserId(userId)).thenReturn(Optional.of(testPreference));
+                when(userPreferenceRepository.save(any(UserPreference.class))).thenReturn(testPreference);
 
-        // Assert
-        assertNotNull(response);
-        assertEquals(25, response.getMinAge());
-        assertEquals(40, response.getMaxAge());
-        assertEquals(100, response.getMaxDistanceKm());
-        assertEquals("BOTH", response.getInterestedIn());
-        assertFalse(response.getNotificationEnabled());
+                PreferencesResponse updatedResponse = PreferencesResponse.builder()
+                                .id(testPreference.getId())
+                                .userId(userId)
+                                .minAge(25)
+                                .maxAge(40)
+                                .maxDistanceKm(100)
+                                .interestedIn(INTEREST_BOTH)
+                                .notificationEnabled(false)
+                                .build();
+                when(userMapper.toPreferencesResponse(any(UserPreference.class))).thenReturn(updatedResponse);
 
-        verify(userPreferenceRepository).save(any(UserPreference.class));
-    }
+                // Act
+                PreferencesResponse response = preferenceService.updatePreferences(userId, request);
 
-    @Test
-    @DisplayName("Should throw exception when min age greater than max age")
-    void testUpdatePreferences_InvalidAgeRange() {
-        // Arrange
-        UpdatePreferencesRequest request = UpdatePreferencesRequest.builder()
-                .minAge(50)
-                .maxAge(30)
-                .build();
+                // Assert
+                assertNotNull(response);
+                assertEquals(25, response.getMinAge());
+                assertEquals(40, response.getMaxAge());
+                assertEquals(100, response.getMaxDistanceKm());
+                assertEquals(INTEREST_BOTH, response.getInterestedIn());
+                assertFalse(response.getNotificationEnabled());
 
-        when(userRepository.existsById(userId)).thenReturn(true);
-        when(userPreferenceRepository.findByUserId(userId)).thenReturn(Optional.of(testPreference));
+                verify(userPreferenceRepository).save(any(UserPreference.class));
+        }
 
-        // Act & Assert
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
-                () -> preferenceService.updatePreferences(userId, request));
+        @Test
+        @DisplayName("Should throw exception when min age greater than max age")
+        void updatePreferencesShouldThrowWhenAgeRangeInvalid() {
+                // Arrange
+                UpdatePreferencesRequest request = UpdatePreferencesRequest.builder()
+                                .minAge(50)
+                                .maxAge(30)
+                                .build();
 
-        assertTrue(exception.getMessage().contains("Minimum age cannot be greater than maximum age"));
-        verify(userPreferenceRepository, never()).save(any());
-    }
+                when(userRepository.existsById(userId)).thenReturn(true);
+                when(userPreferenceRepository.findByUserId(userId)).thenReturn(Optional.of(testPreference));
 
-    @Test
-    @DisplayName("Should update only provided fields")
-    void testUpdatePreferences_PartialUpdate() {
-        // Arrange
-        UpdatePreferencesRequest request = UpdatePreferencesRequest.builder()
-                .maxDistanceKm(75)
-                .build();
+                // Act & Assert
+                IllegalArgumentException exception = assertThrows(
+                                IllegalArgumentException.class,
+                                () -> preferenceService.updatePreferences(userId, request));
 
-        when(userRepository.existsById(userId)).thenReturn(true);
-        when(userPreferenceRepository.findByUserId(userId)).thenReturn(Optional.of(testPreference));
-        when(userPreferenceRepository.save(any(UserPreference.class))).thenReturn(testPreference);
-        when(userMapper.toPreferencesResponse(any(UserPreference.class))).thenReturn(preferencesResponse);
+                assertTrue(exception.getMessage().contains(ERROR_INVALID_AGE_RANGE));
+                verify(userPreferenceRepository, never()).save(any());
+        }
 
-        // Act
-        preferenceService.updatePreferences(userId, request);
+        @Test
+        @DisplayName("Should update only provided fields")
+        void updatePreferencesShouldSupportPartialUpdate() {
+                // Arrange
+                UpdatePreferencesRequest request = UpdatePreferencesRequest.builder()
+                                .maxDistanceKm(75)
+                                .build();
 
-        // Assert
-        assertEquals(75, testPreference.getMaxDistanceKm());
-        assertEquals(21, testPreference.getMinAge()); // Should remain unchanged
-        assertEquals(35, testPreference.getMaxAge()); // Should remain unchanged
-        verify(userPreferenceRepository).save(testPreference);
-    }
+                when(userRepository.existsById(userId)).thenReturn(true);
+                when(userPreferenceRepository.findByUserId(userId)).thenReturn(Optional.of(testPreference));
+                when(userPreferenceRepository.save(any(UserPreference.class))).thenReturn(testPreference);
+                when(userMapper.toPreferencesResponse(any(UserPreference.class))).thenReturn(preferencesResponse);
+
+                // Act
+                preferenceService.updatePreferences(userId, request);
+
+                // Assert
+                assertEquals(75, testPreference.getMaxDistanceKm());
+                assertEquals(21, testPreference.getMinAge()); // Should remain unchanged
+                assertEquals(35, testPreference.getMaxAge()); // Should remain unchanged
+                verify(userPreferenceRepository).save(testPreference);
+        }
 }

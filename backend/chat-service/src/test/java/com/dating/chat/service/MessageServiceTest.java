@@ -33,7 +33,10 @@ import static org.mockito.Mockito.*;
  * Unit tests for MessageService.
  */
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class MessageServiceTest {
+
+    private static final String HELLO_MSG = "Hello!";
 
     @Mock
     private MessageRepository messageRepository;
@@ -55,6 +58,7 @@ class MessageServiceTest {
     private MessageResponse testMessageResponse;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         senderId = UUID.randomUUID();
         otherUserId = UUID.randomUUID();
@@ -65,7 +69,7 @@ class MessageServiceTest {
                 .id(messageId)
                 .matchId(conversationId)
                 .senderId(senderId)
-                .content("Hello!")
+                .content(HELLO_MSG)
                 .status(MessageStatus.SENT)
                 .createdAt(Instant.now())
                 .build();
@@ -74,16 +78,16 @@ class MessageServiceTest {
                 .id(messageId)
                 .conversationId(conversationId)
                 .senderId(senderId)
-                .content("Hello!")
+                .content(HELLO_MSG)
                 .status(MessageStatus.SENT)
                 .createdAt(Instant.now())
                 .build();
     }
 
     @Test
-    void testSendMessage_Success() {
+    void sendMessageShouldSucceed() {
         // Arrange
-        SendMessageRequest request = new SendMessageRequest(conversationId, "Hello!");
+        SendMessageRequest request = new SendMessageRequest(conversationId, HELLO_MSG);
         when(messageRepository.save(any(Message.class))).thenReturn(testMessage);
         when(messageMapper.toMessageResponse(testMessage)).thenReturn(testMessageResponse);
 
@@ -95,7 +99,7 @@ class MessageServiceTest {
         assertEquals(messageId, response.getId());
         assertEquals(conversationId, response.getConversationId());
         assertEquals(senderId, response.getSenderId());
-        assertEquals("Hello!", response.getContent());
+        assertEquals(HELLO_MSG, response.getContent());
         assertEquals(MessageStatus.SENT, response.getStatus());
 
         // Verify interactions
@@ -104,7 +108,7 @@ class MessageServiceTest {
     }
 
     @Test
-    void testSendMessage_VerifiesMessageContent() {
+    void sendMessageShouldVerifyContent() {
         // Arrange
         SendMessageRequest request = new SendMessageRequest(conversationId, "Test message");
         ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
@@ -122,7 +126,7 @@ class MessageServiceTest {
     }
 
     @Test
-    void testGetMessages_Success() {
+    void getMessagesShouldSucceed() {
         // Arrange
         List<Message> messages = List.of(testMessage);
         Page<Message> page = new PageImpl<>(messages);
@@ -140,7 +144,7 @@ class MessageServiceTest {
     }
 
     @Test
-    void testGetMessagesWithMetadata_Success() {
+    void getMessagesWithMetadataShouldSucceed() {
         // Arrange
         List<Message> messages = List.of(testMessage);
         Page<Message> page = new PageImpl<>(messages);
@@ -161,7 +165,7 @@ class MessageServiceTest {
     }
 
     @Test
-    void testGetMessagesWithMetadata_NoMoreMessages() {
+    void getMessagesWithMetadataShouldIndicateNoMoreMessages() {
         // Arrange
         List<Message> messages = List.of(testMessage);
         Page<Message> page = new PageImpl<>(messages);
@@ -180,7 +184,7 @@ class MessageServiceTest {
     }
 
     @Test
-    void testGetMessageById_Success() {
+    void getMessageByIdShouldSucceed() {
         // Arrange
         when(messageRepository.findById(messageId)).thenReturn(Optional.of(testMessage));
         when(messageMapper.toMessageResponse(testMessage)).thenReturn(testMessageResponse);
@@ -194,18 +198,19 @@ class MessageServiceTest {
     }
 
     @Test
-    void testGetMessageById_NotFound() {
+    void getMessageByIdShouldThrowWhenNotFound() {
         // Arrange
         when(messageRepository.findById(messageId)).thenReturn(Optional.empty());
 
         // Act & Assert
-        assertThrows(MessageNotFoundException.class, () -> {
+        MessageNotFoundException exception = assertThrows(MessageNotFoundException.class, () -> {
             messageService.getMessageById(messageId);
         });
+        assertNotNull(exception);
     }
 
     @Test
-    void testMarkAllAsRead_Success() {
+    void markAllAsReadShouldSucceed() {
         // Arrange
         when(messageRepository.markAllAsRead(eq(conversationId), eq(otherUserId), any(Instant.class)))
                 .thenReturn(5);
@@ -219,7 +224,7 @@ class MessageServiceTest {
     }
 
     @Test
-    void testMarkAllAsRead_NoMessages() {
+    void markAllAsReadShouldDoNothingForNoMessages() {
         // Arrange
         when(messageRepository.markAllAsRead(eq(conversationId), eq(otherUserId), any(Instant.class)))
                 .thenReturn(0);
@@ -233,7 +238,7 @@ class MessageServiceTest {
     }
 
     @Test
-    void testCountUnread_Success() {
+    void countUnreadShouldSucceed() {
         // Arrange
         when(messageRepository.countUnreadByMatchIdAndUserId(conversationId, otherUserId))
                 .thenReturn(3L);
@@ -246,7 +251,7 @@ class MessageServiceTest {
     }
 
     @Test
-    void testCountTotalUnread_Success() {
+    void countTotalUnreadShouldSucceed() {
         // Arrange
         List<UUID> matchIds = List.of(conversationId);
         when(messageRepository.findMatchIdsByUserId(otherUserId)).thenReturn(matchIds);
@@ -260,7 +265,7 @@ class MessageServiceTest {
     }
 
     @Test
-    void testGetLastMessage_Success() {
+    void getLastMessageShouldSucceed() {
         // Arrange
         when(messageRepository.findLastMessageByMatchId(conversationId)).thenReturn(testMessage);
         when(messageMapper.toMessageResponse(testMessage)).thenReturn(testMessageResponse);
@@ -274,7 +279,7 @@ class MessageServiceTest {
     }
 
     @Test
-    void testGetLastMessage_NoMessages() {
+    void getLastMessageShouldReturnNullForNoMessages() {
         // Arrange
         when(messageRepository.findLastMessageByMatchId(conversationId)).thenReturn(null);
 
@@ -286,7 +291,7 @@ class MessageServiceTest {
     }
 
     @Test
-    void testGetMessagesSince_Success() {
+    void getMessagesSinceShouldSucceed() {
         // Arrange
         Instant since = Instant.now().minusSeconds(3600);
         List<Message> messages = List.of(testMessage);

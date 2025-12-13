@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @RequiredArgsConstructor
 @Slf4j
+@SuppressWarnings("null")
 public class UserEventListener {
 
     private final RecommendationService recommendationService;
@@ -38,7 +39,7 @@ public class UserEventListener {
             // Generate initial recommendations for the new user
             recommendationService.generateRecommendations(
                     event.getUserId(),
-                    10,  // Default limit
+                    10, // Default limit
                     "v1" // Default algorithm
             );
 

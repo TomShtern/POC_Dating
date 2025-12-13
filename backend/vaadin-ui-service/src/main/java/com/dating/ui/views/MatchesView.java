@@ -42,18 +42,16 @@ public class MatchesView extends VerticalLayout {
 
     private final MatchService matchService;
     private final UserService userService;
-    private final PageViewMetricsService pageViewMetrics;
+
     private Grid<Match> matchGrid;
     private List<Match> allMatches;
     private VerticalLayout emptyState;
 
-    private static final DateTimeFormatter DATE_FORMATTER =
-        DateTimeFormatter.ofPattern("MMM d, yyyy");
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("MMM d, yyyy");
 
     public MatchesView(MatchService matchService, UserService userService, PageViewMetricsService pageViewMetrics) {
         this.matchService = matchService;
         this.userService = userService;
-        this.pageViewMetrics = pageViewMetrics;
 
         // Record page view metric
         pageViewMetrics.recordPageView("matches");
@@ -115,9 +113,8 @@ public class MatchesView extends VerticalLayout {
         }).setHeader("Name").setFlexGrow(1);
 
         // Age column
-        matchGrid.addColumn(match ->
-            match.getOtherUser() != null ? match.getOtherUser().getAge() : null
-        ).setHeader("Age").setWidth("80px").setFlexGrow(0);
+        matchGrid.addColumn(match -> match.getOtherUser() != null ? match.getOtherUser().getAge() : null)
+                .setHeader("Age").setWidth("80px").setFlexGrow(0);
 
         // Location column
         matchGrid.addColumn(match -> {
@@ -141,11 +138,11 @@ public class MatchesView extends VerticalLayout {
             if (match.isHasUnreadMessages()) {
                 Span badge = new Span("New");
                 badge.getStyle()
-                    .set("background", "#ef4444")
-                    .set("color", "white")
-                    .set("border-radius", "10px")
-                    .set("padding", "2px 8px")
-                    .set("font-size", "0.75rem");
+                        .set("background", "#ef4444")
+                        .set("color", "white")
+                        .set("border-radius", "10px")
+                        .set("padding", "2px 8px")
+                        .set("font-size", "0.75rem");
                 return badge;
             }
             return new Span("");
@@ -159,8 +156,7 @@ public class MatchesView extends VerticalLayout {
             Button viewButton = new Button(new Icon(VaadinIcon.EYE));
             viewButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
             viewButton.getElement().setAttribute("title", "View Profile");
-            viewButton.addClickListener(e ->
-                UI.getCurrent().navigate(UserDetailView.class, match.getId()));
+            viewButton.addClickListener(e -> UI.getCurrent().navigate(UserDetailView.class, match.getId()));
 
             Button chatButton = new Button(new Icon(VaadinIcon.CHAT));
             chatButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
@@ -174,7 +170,8 @@ public class MatchesView extends VerticalLayout {
             });
 
             Button unmatchButton = new Button(new Icon(VaadinIcon.CLOSE_SMALL));
-            unmatchButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_ERROR);
+            unmatchButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL,
+                    ButtonVariant.LUMO_ERROR);
             unmatchButton.getElement().setAttribute("title", "Unmatch");
             unmatchButton.addClickListener(e -> showUnmatchDialog(match));
 
@@ -184,12 +181,12 @@ public class MatchesView extends VerticalLayout {
             reportButton.addClickListener(e -> {
                 String userName = "User";
                 if (match.getOtherUser() != null && match.getOtherUser().getFirstName() != null
-                    && !match.getOtherUser().getFirstName().isEmpty()) {
+                        && !match.getOtherUser().getFirstName().isEmpty()) {
                     userName = match.getOtherUser().getFirstName();
                 }
                 String userId = match.getOtherUser() != null
-                    ? match.getOtherUser().getId()
-                    : null;
+                        ? match.getOtherUser().getId()
+                        : null;
                 if (userId != null) {
                     ReportUserDialog dialog = new ReportUserDialog(userService, userId, userName);
                     dialog.open();
@@ -213,25 +210,25 @@ public class MatchesView extends VerticalLayout {
     }
 
     private void sortMatches(String sortOption) {
-        if (allMatches == null || allMatches.isEmpty()) return;
+        if (allMatches == null || allMatches.isEmpty())
+            return;
 
         List<Match> sorted = switch (sortOption) {
             case "Oldest First" -> allMatches.stream()
-                .sorted(Comparator.comparing(Match::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder())))
-                .toList();
+                    .sorted(Comparator.comparing(Match::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder())))
+                    .toList();
             case "Name A-Z" -> allMatches.stream()
-                .sorted(Comparator.comparing(m ->
-                    m.getOtherUser() != null ? m.getOtherUser().getFirstName() : "",
-                    Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
-                .toList();
+                    .sorted(Comparator.comparing(m -> m.getOtherUser() != null ? m.getOtherUser().getFirstName() : "",
+                            Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                    .toList();
             case "Name Z-A" -> allMatches.stream()
-                .sorted(Comparator.comparing(
-                    (Match m) -> m.getOtherUser() != null ? m.getOtherUser().getFirstName() : "",
-                    Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)).reversed())
-                .toList();
+                    .sorted(Comparator.comparing(
+                            (Match m) -> m.getOtherUser() != null ? m.getOtherUser().getFirstName() : "",
+                            Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)).reversed())
+                    .toList();
             default -> allMatches.stream() // Newest First
-                .sorted(Comparator.comparing(Match::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .toList();
+                    .sorted(Comparator.comparing(Match::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                    .toList();
         };
 
         matchGrid.setItems(sorted);
@@ -276,15 +273,14 @@ public class MatchesView extends VerticalLayout {
             emptyTitle.getStyle().set("color", "#9ca3af");
 
             Paragraph emptyText = new Paragraph(
-                "Keep swiping to find your perfect match!");
+                    "Keep swiping to find your perfect match!");
             emptyText.getStyle()
-                .set("color", "#9ca3af")
-                .set("text-align", "center");
+                    .set("color", "#9ca3af")
+                    .set("text-align", "center");
 
             Button discoverButton = new Button("Discover People", new Icon(VaadinIcon.SEARCH));
             discoverButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            discoverButton.addClickListener(e ->
-                UI.getCurrent().navigate(""));
+            discoverButton.addClickListener(e -> UI.getCurrent().navigate(""));
 
             emptyState.add(heartIcon, emptyTitle, emptyText, discoverButton);
             add(emptyState);
@@ -295,14 +291,14 @@ public class MatchesView extends VerticalLayout {
     private void showUnmatchDialog(Match match) {
         String userName = "this user";
         if (match.getOtherUser() != null && match.getOtherUser().getFirstName() != null
-            && !match.getOtherUser().getFirstName().isEmpty()) {
+                && !match.getOtherUser().getFirstName().isEmpty()) {
             userName = match.getOtherUser().getFirstName();
         }
 
         ConfirmDialog dialog = new ConfirmDialog();
         dialog.setHeader("Unmatch");
         dialog.setText("Are you sure you want to unmatch with " + userName + "? " +
-            "This action cannot be undone and your conversation will be deleted.");
+                "This action cannot be undone and your conversation will be deleted.");
         dialog.setCancelable(true);
         dialog.setConfirmText("Unmatch");
         dialog.setConfirmButtonTheme("error primary");
@@ -312,8 +308,8 @@ public class MatchesView extends VerticalLayout {
                 matchService.unmatch(match.getId());
 
                 Notification.show("Unmatched successfully",
-                    3000, Notification.Position.TOP_CENTER)
-                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+                        3000, Notification.Position.TOP_CENTER)
+                        .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
 
                 // Refresh the list
                 loadMatches();
@@ -321,8 +317,8 @@ public class MatchesView extends VerticalLayout {
             } catch (Exception ex) {
                 log.error("Failed to unmatch", ex);
                 Notification.show("Failed to unmatch",
-                    3000, Notification.Position.TOP_CENTER)
-                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                        3000, Notification.Position.TOP_CENTER)
+                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
             }
         });
 

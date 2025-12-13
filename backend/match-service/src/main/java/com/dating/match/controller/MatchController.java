@@ -3,23 +3,27 @@ package com.dating.match.controller;
 import com.dating.match.dto.response.MatchDetailResponse;
 import com.dating.match.dto.response.MatchListResponse;
 import com.dating.match.service.MatchService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
+import org.springframework.lang.NonNull;
 
 /**
  * REST Controller for match management operations.
  */
 @RestController
 @RequestMapping("/api/matches")
-@RequiredArgsConstructor
-@Slf4j
 public class MatchController {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(MatchController.class);
+
     private final MatchService matchService;
+
+    public MatchController(MatchService matchService) {
+        this.matchService = matchService;
+    }
 
     /**
      * Get all matches for current user.
@@ -31,7 +35,7 @@ public class MatchController {
      */
     @GetMapping
     public ResponseEntity<MatchListResponse> getMatches(
-            @RequestHeader("X-User-Id") UUID userId,
+            @NonNull @RequestHeader("X-User-Id") UUID userId,
             @RequestParam(defaultValue = "20") int limit,
             @RequestParam(defaultValue = "0") int offset) {
         log.debug("Get matches request from user {}", userId);
@@ -49,8 +53,8 @@ public class MatchController {
      */
     @GetMapping("/{matchId}")
     public ResponseEntity<MatchDetailResponse> getMatchDetails(
-            @RequestHeader("X-User-Id") UUID userId,
-            @PathVariable UUID matchId) {
+            @NonNull @RequestHeader("X-User-Id") UUID userId,
+            @NonNull @PathVariable UUID matchId) {
         log.debug("Get match details request for {} from user {}", matchId, userId);
 
         MatchDetailResponse response = matchService.getMatchDetails(matchId, userId);
@@ -66,8 +70,8 @@ public class MatchController {
      */
     @DeleteMapping("/{matchId}")
     public ResponseEntity<Void> unmatch(
-            @RequestHeader("X-User-Id") UUID userId,
-            @PathVariable UUID matchId) {
+            @NonNull @RequestHeader("X-User-Id") UUID userId,
+            @NonNull @PathVariable UUID matchId) {
         log.debug("Unmatch request for {} from user {}", matchId, userId);
 
         matchService.unmatch(matchId, userId);

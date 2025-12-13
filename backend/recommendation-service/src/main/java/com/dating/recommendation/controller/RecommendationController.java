@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
+import org.springframework.lang.NonNull;
 
 /**
  * REST controller for recommendation endpoints.
@@ -22,6 +23,7 @@ import java.util.UUID;
 @RequestMapping("/api/recommendations")
 @RequiredArgsConstructor
 @Slf4j
+@SuppressWarnings("null")
 public class RecommendationController {
 
     private final RecommendationService recommendationService;
@@ -29,15 +31,15 @@ public class RecommendationController {
     /**
      * Get recommendations for a user.
      *
-     * @param userId User ID
-     * @param limit Maximum number of recommendations
-     * @param algorithm Algorithm version
+     * @param userId      User ID
+     * @param limit       Maximum number of recommendations
+     * @param algorithm   Algorithm version
      * @param httpRequest HTTP request for authorization
      * @return List of recommendations
      */
     @GetMapping("/{userId}")
     public ResponseEntity<RecommendationListResponse> getRecommendations(
-            @PathVariable UUID userId,
+            @NonNull @PathVariable UUID userId,
             @RequestParam(required = false) Integer limit,
             @RequestParam(required = false) String algorithm,
             HttpServletRequest httpRequest) {
@@ -61,7 +63,7 @@ public class RecommendationController {
     /**
      * Get compatibility score between two users.
      *
-     * @param userId Source user ID
+     * @param userId       Source user ID
      * @param targetUserId Target user ID
      * @return Compatibility score
      */
@@ -101,7 +103,7 @@ public class RecommendationController {
     /**
      * Refresh recommendations for a user.
      *
-     * @param userId User ID
+     * @param userId      User ID
      * @param httpRequest HTTP request for authorization
      * @return No content
      */

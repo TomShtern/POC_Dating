@@ -30,7 +30,18 @@ import static org.mockito.Mockito.*;
  * Unit tests for AuthService.
  */
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class AuthServiceTest {
+
+    private static final String TEST_EMAIL = "test@example.com";
+    private static final String TEST_USERNAME = "testuser";
+    private static final String TEST_PASSWORD = "Password123!";
+    private static final String ACCESS_TOKEN = "access_token";
+    private static final String REFRESH_TOKEN = "refresh_token";
+    private static final String HASHED_PASSWORD = "$2a$12$hashedpassword";
+    private static final String FIRST_NAME = "John";
+    private static final String LAST_NAME = "Doe";
+    private static final String STATUS_ACTIVE = "ACTIVE";
 
     @Mock
     private UserRepository userRepository;
@@ -55,44 +66,45 @@ class AuthServiceTest {
     private User testUser;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         registerRequest = RegisterRequest.builder()
-                .email("test@example.com")
-                .username("testuser")
-                .password("Password123!")
-                .firstName("John")
-                .lastName("Doe")
+                .email(TEST_EMAIL)
+                .username(TEST_USERNAME)
+                .password(TEST_PASSWORD)
+                .firstName(FIRST_NAME)
+                .lastName(LAST_NAME)
                 .dateOfBirth(LocalDate.of(1990, 1, 1))
                 .gender("MALE")
                 .build();
 
         loginRequest = LoginRequest.builder()
-                .email("test@example.com")
-                .password("Password123!")
+                .email(TEST_EMAIL)
+                .password(TEST_PASSWORD)
                 .build();
 
         testUser = User.builder()
                 .id(UUID.randomUUID())
-                .email("test@example.com")
-                .username("testuser")
-                .passwordHash("$2a$12$hashedpassword")
-                .firstName("John")
-                .lastName("Doe")
-                .status("ACTIVE")
+                .email(TEST_EMAIL)
+                .username(TEST_USERNAME)
+                .passwordHash(HASHED_PASSWORD)
+                .firstName(FIRST_NAME)
+                .lastName(LAST_NAME)
+                .status(STATUS_ACTIVE)
                 .build();
     }
 
     @Test
     @DisplayName("Should register user successfully")
-    void testRegister_Success() {
+    void registerShouldSucceed() {
         // Arrange
         when(userRepository.existsByEmail(registerRequest.getEmail())).thenReturn(false);
         when(userRepository.existsByUsername(registerRequest.getUsername())).thenReturn(false);
-        when(passwordEncoder.encode(registerRequest.getPassword())).thenReturn("$2a$12$hashedpassword");
+        when(passwordEncoder.encode(registerRequest.getPassword())).thenReturn(HASHED_PASSWORD);
         when(userRepository.save(any(User.class))).thenReturn(testUser);
         when(userPreferenceRepository.save(any())).thenReturn(null);
-        when(tokenService.generateAccessToken(testUser.getId())).thenReturn("access_token");
-        when(tokenService.createRefreshToken(testUser)).thenReturn("refresh_token");
+        when(tokenService.generateAccessToken(testUser.getId())).thenReturn(ACCESS_TOKEN);
+        when(tokenService.createRefreshToken(testUser)).thenReturn(REFRESH_TOKEN);
         when(tokenService.getAccessTokenExpirationSeconds()).thenReturn(900L);
 
         // Act
@@ -100,10 +112,10 @@ class AuthServiceTest {
 
         // Assert
         assertNotNull(response);
-        assertEquals("access_token", response.getToken());
-        assertEquals("refresh_token", response.getRefreshToken());
-        assertEquals("test@example.com", response.getEmail());
-        assertEquals("testuser", response.getUsername());
+        assertEquals(ACCESS_TOKEN, response.getToken());
+        assertEquals(REFRESH_TOKEN, response.getRefreshToken());
+        assertEquals(TEST_EMAIL, response.getEmail());
+        assertEquals(TEST_USERNAME, response.getUsername());
         assertEquals(testUser.getId(), response.getUserId());
 
         verify(userRepository).save(any(User.class));
@@ -113,7 +125,7 @@ class AuthServiceTest {
 
     @Test
     @DisplayName("Should throw exception when email already exists")
-    void testRegister_EmailAlreadyExists() {
+    void registerShouldThrowWhenEmailExists() {
         // Arrange
         when(userRepository.existsByEmail(registerRequest.getEmail())).thenReturn(true);
 
@@ -128,7 +140,7 @@ class AuthServiceTest {
 
     @Test
     @DisplayName("Should throw exception when username already exists")
-    void testRegister_UsernameAlreadyExists() {
+    void registerShouldThrowWhenUsernameExists() {
         // Arrange
         when(userRepository.existsByEmail(registerRequest.getEmail())).thenReturn(false);
         when(userRepository.existsByUsername(registerRequest.getUsername())).thenReturn(true);
@@ -144,13 +156,13 @@ class AuthServiceTest {
 
     @Test
     @DisplayName("Should login user successfully")
-    void testLogin_Success() {
+    void loginShouldSucceed() {
         // Arrange
         when(userRepository.findActiveByEmail(loginRequest.getEmail())).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches(loginRequest.getPassword(), testUser.getPasswordHash())).thenReturn(true);
         when(userRepository.save(any(User.class))).thenReturn(testUser);
-        when(tokenService.generateAccessToken(testUser.getId())).thenReturn("access_token");
-        when(tokenService.createRefreshToken(testUser)).thenReturn("refresh_token");
+        when(tokenService.generateAccessToken(testUser.getId())).thenReturn(ACCESS_TOKEN);
+        when(tokenService.createRefreshToken(testUser)).thenReturn(REFRESH_TOKEN);
         when(tokenService.getAccessTokenExpirationSeconds()).thenReturn(900L);
 
         // Act
@@ -158,16 +170,16 @@ class AuthServiceTest {
 
         // Assert
         assertNotNull(response);
-        assertEquals("access_token", response.getToken());
-        assertEquals("refresh_token", response.getRefreshToken());
-        assertEquals("test@example.com", response.getEmail());
-        assertEquals("testuser", response.getUsername());
+        assertEquals(ACCESS_TOKEN, response.getToken());
+        assertEquals(REFRESH_TOKEN, response.getRefreshToken());
+        assertEquals(TEST_EMAIL, response.getEmail());
+        assertEquals(TEST_USERNAME, response.getUsername());
         assertEquals(testUser.getId(), response.getUserId());
     }
 
     @Test
     @DisplayName("Should throw exception when user not found")
-    void testLogin_UserNotFound() {
+    void loginShouldThrowWhenUserNotFound() {
         // Arrange
         when(userRepository.findActiveByEmail(loginRequest.getEmail())).thenReturn(Optional.empty());
 
@@ -181,7 +193,7 @@ class AuthServiceTest {
 
     @Test
     @DisplayName("Should throw exception when password is invalid")
-    void testLogin_InvalidPassword() {
+    void loginShouldThrowWhenPasswordInvalid() {
         // Arrange
         when(userRepository.findActiveByEmail(loginRequest.getEmail())).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches(loginRequest.getPassword(), testUser.getPasswordHash())).thenReturn(false);
@@ -196,7 +208,7 @@ class AuthServiceTest {
 
     @Test
     @DisplayName("Should logout user successfully")
-    void testLogout_Success() {
+    void logoutShouldSucceed() {
         // Arrange
         UUID userId = UUID.randomUUID();
 

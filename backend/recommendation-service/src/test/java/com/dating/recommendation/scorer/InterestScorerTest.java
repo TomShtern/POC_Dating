@@ -30,11 +30,13 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * ============================================================================
  */
+@SuppressWarnings("null")
 class InterestScorerTest {
 
     private InterestScorer scorer;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         scorer = new InterestScorer();
         ReflectionTestUtils.setField(scorer, "weight", 0.25);

@@ -18,6 +18,7 @@ import org.springframework.context.annotation.Import;
  */
 @Configuration
 @Import(DeadLetterConfig.class)
+@SuppressWarnings("null")
 public class RabbitMQConfig {
 
     /**

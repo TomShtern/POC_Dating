@@ -5,6 +5,8 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
@@ -15,12 +17,15 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class JwtTokenProviderTest {
 
     private JwtTokenProvider jwtTokenProvider;
     private String testSecret;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         jwtTokenProvider = new JwtTokenProvider();
         testSecret = "test-secret-key-for-testing-must-be-32-chars";

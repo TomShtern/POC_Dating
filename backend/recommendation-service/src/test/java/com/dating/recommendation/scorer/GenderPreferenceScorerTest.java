@@ -19,18 +19,15 @@ import static org.junit.jupiter.api.Assertions.*;
  * Tests for the GenderPreferenceScorer component.
  * Verifies binary gender preference matching.
  *
- * TEST CASES:
- * - Mutual match → 1.0
- * - No match → 0.0
- * - Edge cases (missing data, multiple preferences)
- *
  * ============================================================================
  */
+@SuppressWarnings("null")
 class GenderPreferenceScorerTest {
 
     private GenderPreferenceScorer scorer;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         scorer = new GenderPreferenceScorer();
         ReflectionTestUtils.setField(scorer, "weight", 0.1);
@@ -194,7 +191,7 @@ class GenderPreferenceScorerTest {
         User user = User.builder()
                 .id(UUID.randomUUID())
                 .gender("MALE")
-                .genderPreferences(Set.of())  // Empty
+                .genderPreferences(Set.of()) // Empty
                 .build();
 
         User candidate = createUser("FEMALE", Set.of("MALE", "FEMALE", "OTHER"));
@@ -211,7 +208,7 @@ class GenderPreferenceScorerTest {
         User user = User.builder()
                 .id(UUID.randomUUID())
                 .gender("MALE")
-                .genderPreferences(null)  // Null
+                .genderPreferences(null) // Null
                 .build();
 
         User candidate = createUser("FEMALE", Set.of("MALE", "FEMALE", "OTHER"));

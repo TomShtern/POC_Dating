@@ -25,6 +25,7 @@ import static org.mockito.Mockito.when;
  * Unit tests for FeedService.
  */
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class FeedServiceTest {
 
         @Mock
@@ -42,6 +43,7 @@ class FeedServiceTest {
         private UUID userId;
 
         @BeforeEach
+        @SuppressWarnings("unused")
         void setUp() {
                 userId = UUID.randomUUID();
         }

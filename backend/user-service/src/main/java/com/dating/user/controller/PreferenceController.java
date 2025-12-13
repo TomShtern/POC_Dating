@@ -20,6 +20,7 @@ import java.util.UUID;
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
 @Slf4j
+@SuppressWarnings("null")
 public class PreferenceController {
 
     private final PreferenceService preferenceService;
@@ -40,8 +41,8 @@ public class PreferenceController {
     /**
      * Update user preferences.
      *
-     * @param userId User UUID
-     * @param request Updated preferences data
+     * @param userId      User UUID
+     * @param request     Updated preferences data
      * @param httpRequest HTTP request for authorization
      * @return 200 OK with updated preferences response
      */

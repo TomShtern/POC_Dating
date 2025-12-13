@@ -32,7 +32,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Tests REST endpoints, status codes, and error handling.
  */
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class RecommendationControllerTest {
+
+        private static final String BASE_URL = "/api/recommendations/{userId}";
+        private static final String HEADER_USER_ID = "X-User-Id";
+        private static final String JSON_STATUS = "$.status";
+        private static final String NOT_A_UUID = "not-a-uuid";
 
         @Mock
         private RecommendationService recommendationService;
@@ -47,6 +53,7 @@ class RecommendationControllerTest {
         private RecommendationListResponse recommendationListResponse;
 
         @BeforeEach
+        @SuppressWarnings("unused")
         void setUp() {
                 mockMvc = MockMvcBuilders.standaloneSetup(recommendationController)
                                 .setControllerAdvice(new GlobalExceptionHandler())
@@ -81,11 +88,12 @@ class RecommendationControllerTest {
 
         @Nested
         @DisplayName("GET /api/recommendations/{userId}")
+        @SuppressWarnings("unused")
         class GetRecommendationsEndpointTests {
 
                 @Test
                 @DisplayName("Should return 200 with recommendations")
-                void testGetRecommendations_Success() throws Exception {
+                void getRecommendationsShouldSucceed() throws Exception {
                         // Arrange
                         when(recommendationService.getRecommendations(eq(userId), any(), any()))
                                         .thenReturn(recommendationListResponse);
@@ -106,7 +114,7 @@ class RecommendationControllerTest {
 
                 @Test
                 @DisplayName("Should return 200 with empty list when no recommendations")
-                void testGetRecommendations_EmptyList() throws Exception {
+                void getRecommendationsShouldReturnEmptyListWhenNoneFound() throws Exception {
                         // Arrange
                         RecommendationListResponse emptyResponse = RecommendationListResponse.builder()
                                         .recommendations(List.of())
@@ -116,8 +124,9 @@ class RecommendationControllerTest {
                                         .thenReturn(emptyResponse);
 
                         // Act & Assert
-                        mockMvc.perform(get("/api/recommendations/{userId}", userId)
-                                        .header("X-User-Id", userId.toString())
+                        // Act & Assert
+                        mockMvc.perform(get(BASE_URL, userId)
+                                        .header(HEADER_USER_ID, userId.toString())
                                         .contentType(MediaType.APPLICATION_JSON))
                                         .andExpect(status().isOk())
                                         .andExpect(jsonPath("$.recommendations").isArray())
@@ -126,38 +135,39 @@ class RecommendationControllerTest {
 
                 @Test
                 @DisplayName("Should return 404 when user not found")
-                void testGetRecommendations_UserNotFound() throws Exception {
+                void getRecommendationsShouldReturn404WhenUserNotFound() throws Exception {
                         // Arrange
                         when(recommendationService.getRecommendations(eq(userId), any(), any()))
                                         .thenThrow(new UserNotFoundException(userId));
 
                         // Act & Assert
-                        mockMvc.perform(get("/api/recommendations/{userId}", userId)
-                                        .header("X-User-Id", userId.toString())
+                        mockMvc.perform(get(BASE_URL, userId)
+                                        .header(HEADER_USER_ID, userId.toString())
                                         .contentType(MediaType.APPLICATION_JSON))
                                         .andExpect(status().isNotFound())
-                                        .andExpect(jsonPath("$.status").value(404));
+                                        .andExpect(jsonPath(JSON_STATUS).value(404));
                 }
 
                 @Test
                 @DisplayName("Should return 400 for invalid UUID")
-                void testGetRecommendations_InvalidUUID() throws Exception {
+                void getRecommendationsShouldReturn400ForInvalidUuid() throws Exception {
                         // Act & Assert
-                        mockMvc.perform(get("/api/recommendations/{userId}", "not-a-uuid")
-                                        .header("X-User-Id", "not-a-uuid")
+                        mockMvc.perform(get(BASE_URL, NOT_A_UUID)
+                                        .header(HEADER_USER_ID, NOT_A_UUID)
                                         .contentType(MediaType.APPLICATION_JSON))
                                         .andExpect(status().isBadRequest())
-                                        .andExpect(jsonPath("$.status").value(400));
+                                        .andExpect(jsonPath(JSON_STATUS).value(400));
                 }
         }
 
         @Nested
         @DisplayName("GET /api/recommendations/{userId}/{targetId}/score")
+        @SuppressWarnings("unused")
         class GetCompatibilityScoreEndpointTests {
 
                 @Test
                 @DisplayName("Should return 200 with compatibility score")
-                void testGetCompatibilityScore_Success() throws Exception {
+                void getCompatibilityScoreShouldSucceed() throws Exception {
                         // Arrange
                         ScoreResponse scoreResponse = ScoreResponse.builder()
                                         .score(85)
@@ -180,7 +190,7 @@ class RecommendationControllerTest {
 
                 @Test
                 @DisplayName("Should return 404 when user not found")
-                void testGetCompatibilityScore_UserNotFound() throws Exception {
+                void getCompatibilityScoreShouldReturn404WhenUserNotFound() throws Exception {
                         // Arrange
                         when(recommendationService.getCompatibilityScore(userId, targetId))
                                         .thenThrow(new UserNotFoundException(userId));
@@ -195,7 +205,7 @@ class RecommendationControllerTest {
 
                 @Test
                 @DisplayName("Should return 404 when target not found")
-                void testGetCompatibilityScore_TargetNotFound() throws Exception {
+                void getCompatibilityScoreShouldReturn404WhenTargetNotFound() throws Exception {
                         // Arrange
                         when(recommendationService.getCompatibilityScore(userId, targetId))
                                         .thenThrow(new UserNotFoundException(targetId));
@@ -211,11 +221,12 @@ class RecommendationControllerTest {
 
         @Nested
         @DisplayName("POST /api/recommendations/{userId}/refresh")
+        @SuppressWarnings("unused")
         class RefreshRecommendationsEndpointTests {
 
                 @Test
                 @DisplayName("Should return 204 No Content on successful refresh")
-                void testRefreshRecommendations_Success() throws Exception {
+                void refreshRecommendationsShouldSucceed() throws Exception {
                         // Arrange
                         doNothing().when(recommendationService).refreshRecommendations(userId);
 
@@ -230,25 +241,25 @@ class RecommendationControllerTest {
 
                 @Test
                 @DisplayName("Should return 404 when user not found during refresh")
-                void testRefreshRecommendations_UserNotFound() throws Exception {
+                void refreshRecommendationsShouldReturn404WhenUserNotFound() throws Exception {
                         // Arrange
                         doThrow(new UserNotFoundException(userId)).when(recommendationService)
                                         .refreshRecommendations(userId);
 
                         // Act & Assert
-                        mockMvc.perform(post("/api/recommendations/{userId}/refresh", userId)
-                                        .header("X-User-Id", userId.toString())
+                        mockMvc.perform(post(BASE_URL + "/refresh", userId)
+                                        .header(HEADER_USER_ID, userId.toString())
                                         .contentType(MediaType.APPLICATION_JSON))
                                         .andExpect(status().isNotFound());
                 }
 
                 @Test
                 @DisplayName("Should return 401 when user not authorized")
-                void testRefreshRecommendations_Unauthorized() throws Exception {
+                void refreshRecommendationsShouldReturn401WhenUnauthorized() throws Exception {
                         // Act & Assert - Different user ID in header vs path
                         UUID otherUserId = UUID.randomUUID();
-                        mockMvc.perform(post("/api/recommendations/{userId}/refresh", userId)
-                                        .header("X-User-Id", otherUserId.toString())
+                        mockMvc.perform(post(BASE_URL + "/refresh", userId)
+                                        .header(HEADER_USER_ID, otherUserId.toString())
                                         .contentType(MediaType.APPLICATION_JSON))
                                         .andExpect(status().isUnauthorized());
                 }
@@ -256,21 +267,22 @@ class RecommendationControllerTest {
 
         @Nested
         @DisplayName("Error handling tests")
+        @SuppressWarnings("unused")
         class ErrorHandlingTests {
 
                 @Test
                 @DisplayName("Should return 500 for unexpected errors")
-                void testUnexpectedException() throws Exception {
+                void unexpectedExceptionShouldReturn500() throws Exception {
                         // Arrange
                         when(recommendationService.getRecommendations(eq(userId), any(), any()))
                                         .thenThrow(new RuntimeException("Unexpected error"));
 
                         // Act & Assert
-                        mockMvc.perform(get("/api/recommendations/{userId}", userId)
-                                        .header("X-User-Id", userId.toString())
+                        mockMvc.perform(get(BASE_URL, userId)
+                                        .header(HEADER_USER_ID, userId.toString())
                                         .contentType(MediaType.APPLICATION_JSON))
                                         .andExpect(status().isInternalServerError())
-                                        .andExpect(jsonPath("$.status").value(500))
+                                        .andExpect(jsonPath(JSON_STATUS).value(500))
                                         .andExpect(jsonPath("$.message").value("Unexpected error"));
                 }
         }

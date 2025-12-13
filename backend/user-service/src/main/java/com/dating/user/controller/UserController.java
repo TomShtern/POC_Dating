@@ -22,6 +22,7 @@ import java.util.UUID;
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
 @Slf4j
+@SuppressWarnings("null")
 public class UserController {
 
     private final UserService userService;
@@ -42,8 +43,8 @@ public class UserController {
     /**
      * Update user profile.
      *
-     * @param userId User UUID
-     * @param request Updated user data
+     * @param userId      User UUID
+     * @param request     Updated user data
      * @param httpRequest HTTP request for authorization
      * @return 200 OK with updated user response
      */
@@ -68,7 +69,7 @@ public class UserController {
     /**
      * Delete user account (soft delete).
      *
-     * @param userId User UUID
+     * @param userId      User UUID
      * @param httpRequest HTTP request for authorization
      * @return 204 No Content
      */
@@ -107,11 +108,11 @@ public class UserController {
      * Get candidate users for matching.
      * Used by Match Service and Recommendation Service.
      *
-     * @param userId User UUID requesting candidates
-     * @param minAge Minimum age filter (default 18)
-     * @param maxAge Maximum age filter (default 100)
+     * @param userId      User UUID requesting candidates
+     * @param minAge      Minimum age filter (default 18)
+     * @param maxAge      Maximum age filter (default 100)
      * @param maxDistance Maximum distance in km (default 100)
-     * @param excludeIds List of user IDs to exclude
+     * @param excludeIds  List of user IDs to exclude
      * @return 200 OK with list of candidate users
      */
     @GetMapping("/{userId}/candidates")

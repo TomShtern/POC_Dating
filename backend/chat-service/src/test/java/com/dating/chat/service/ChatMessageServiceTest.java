@@ -25,7 +25,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class ChatMessageServiceTest {
+
+    private static final String HELLO_MSG = "Hello!";
+    private static final String TEST_USER_NAME = "TestUser";
 
     @Mock
     private MessageRepository messageRepository;
@@ -66,7 +70,7 @@ class ChatMessageServiceTest {
     }
 
     @Test
-    void isUserInMatch_shouldReturnTrueWhenUserIsInMatch() {
+    void isUserInMatchShouldReturnTrueWhenUserIsInMatch() {
         when(conversationRepository.isUserInMatch(userId, matchId)).thenReturn(true);
 
         boolean result = chatMessageService.isUserInMatch(userId, matchId);
@@ -76,7 +80,7 @@ class ChatMessageServiceTest {
     }
 
     @Test
-    void isUserInMatch_shouldReturnFalseWhenUserIsNotInMatch() {
+    void isUserInMatchShouldReturnFalseWhenUserIsNotInMatch() {
         UUID unknownUserId = UUID.randomUUID();
         when(conversationRepository.isUserInMatch(unknownUserId, matchId)).thenReturn(false);
 
@@ -86,7 +90,7 @@ class ChatMessageServiceTest {
     }
 
     @Test
-    void getOtherUserId_shouldReturnOtherUserIdForUser1() {
+    void getOtherUserIdShouldReturnOtherUserIdForUser1() {
         when(conversationRepository.findByMatchId(matchId)).thenReturn(Optional.of(conversation));
 
         UUID result = chatMessageService.getOtherUserId(matchId, userId);
@@ -95,7 +99,7 @@ class ChatMessageServiceTest {
     }
 
     @Test
-    void getOtherUserId_shouldReturnOtherUserIdForUser2() {
+    void getOtherUserIdShouldReturnOtherUserIdForUser2() {
         when(conversationRepository.findByMatchId(matchId)).thenReturn(Optional.of(conversation));
 
         UUID result = chatMessageService.getOtherUserId(matchId, otherUserId);
@@ -104,7 +108,7 @@ class ChatMessageServiceTest {
     }
 
     @Test
-    void getOtherUserId_shouldThrowExceptionWhenConversationNotFound() {
+    void getOtherUserIdShouldThrowExceptionWhenConversationNotFound() {
         when(conversationRepository.findByMatchId(matchId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> chatMessageService.getOtherUserId(matchId, userId))
@@ -112,9 +116,9 @@ class ChatMessageServiceTest {
     }
 
     @Test
-    void saveMessage_shouldSaveAndReturnChatMessageEvent() {
-        String content = "Hello!";
-        String senderName = "TestUser";
+    void saveMessageShouldSaveAndReturnChatMessageEvent() {
+        String content = HELLO_MSG;
+        String senderName = TEST_USER_NAME;
 
         when(conversationRepository.findByMatchId(matchId)).thenReturn(Optional.of(conversation));
 
@@ -132,8 +136,7 @@ class ChatMessageServiceTest {
         when(conversationRepository.save(any(Conversation.class))).thenReturn(conversation);
 
         ChatMessageEvent result = chatMessageService.saveMessage(
-                matchId, userId, senderName, content, MessageType.TEXT
-        );
+                matchId, userId, senderName, content, MessageType.TEXT);
 
         assertThat(result).isNotNull();
         assertThat(result.messageId()).isEqualTo(savedMessage.getId());
@@ -148,17 +151,16 @@ class ChatMessageServiceTest {
     }
 
     @Test
-    void saveMessage_shouldThrowExceptionWhenConversationNotFound() {
+    void saveMessageShouldThrowExceptionWhenConversationNotFound() {
         when(conversationRepository.findByMatchId(matchId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> chatMessageService.saveMessage(
-                matchId, userId, "Test", "Hello", MessageType.TEXT
-        ))
+                matchId, userId, "Test", "Hello", MessageType.TEXT))
                 .isInstanceOf(ConversationNotFoundException.class);
     }
 
     @Test
-    void markMessagesAsRead_shouldUpdateMessages() {
+    void markMessagesAsReadShouldUpdateMessages() {
         UUID lastReadMessageId = UUID.randomUUID();
         when(messageRepository.markAllAsRead(any(), any(), any())).thenReturn(5);
 
@@ -168,7 +170,7 @@ class ChatMessageServiceTest {
     }
 
     @Test
-    void getOrCreateConversation_shouldReturnExistingConversation() {
+    void getOrCreateConversationShouldReturnExistingConversation() {
         when(conversationRepository.findByMatchId(matchId)).thenReturn(Optional.of(conversation));
 
         Conversation result = chatMessageService.getOrCreateConversation(matchId, userId, otherUserId);
@@ -178,7 +180,7 @@ class ChatMessageServiceTest {
     }
 
     @Test
-    void getOrCreateConversation_shouldCreateNewConversation() {
+    void getOrCreateConversationShouldCreateNewConversation() {
         when(conversationRepository.findByMatchId(matchId)).thenReturn(Optional.empty());
         when(conversationRepository.save(any(Conversation.class))).thenReturn(conversation);
 
@@ -189,7 +191,7 @@ class ChatMessageServiceTest {
     }
 
     @Test
-    void countUnreadMessages_shouldReturnCount() {
+    void countUnreadMessagesShouldReturnCount() {
         when(messageRepository.countUnreadByMatchIdAndUserId(conversationId, userId)).thenReturn(3L);
 
         long result = chatMessageService.countUnreadMessages(conversationId, userId);

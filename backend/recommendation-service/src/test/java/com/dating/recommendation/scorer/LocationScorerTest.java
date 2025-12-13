@@ -32,11 +32,13 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * ============================================================================
  */
+@SuppressWarnings("null")
 class LocationScorerTest {
 
     private LocationScorer scorer;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         scorer = new LocationScorer();
         ReflectionTestUtils.setField(scorer, "weight", 0.3);
@@ -145,7 +147,7 @@ class LocationScorerTest {
                 .id(UUID.randomUUID())
                 .latitude(40.7128)
                 .longitude(-74.0060)
-                .maxDistancePreference(null)  // Will use default 50km
+                .maxDistancePreference(null) // Will use default 50km
                 .build();
 
         User candidate = createUserWithLocation(40.7128, -74.0060, 50);

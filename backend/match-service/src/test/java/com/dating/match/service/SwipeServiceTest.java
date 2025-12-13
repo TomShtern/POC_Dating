@@ -31,6 +31,7 @@ import static org.mockito.Mockito.*;
  * Unit tests for SwipeService.
  */
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class SwipeServiceTest {
 
         @Mock
@@ -52,6 +53,7 @@ class SwipeServiceTest {
         private UUID targetUserId;
 
         @BeforeEach
+        @SuppressWarnings("unused")
         void setUp() {
                 userId = UUID.randomUUID();
                 targetUserId = UUID.randomUUID();
@@ -188,7 +190,9 @@ class SwipeServiceTest {
                 when(swipeRepository.existsByUserIdAndTargetUserId(userId, targetUserId)).thenReturn(true);
 
                 // Act & Assert
-                assertThrows(DuplicateSwipeException.class, () -> swipeService.recordSwipe(userId, request));
+                DuplicateSwipeException exception = assertThrows(DuplicateSwipeException.class,
+                                () -> swipeService.recordSwipe(userId, request));
+                assertNotNull(exception);
 
                 verify(swipeRepository, never()).save(any(Swipe.class));
         }
@@ -200,7 +204,9 @@ class SwipeServiceTest {
                 SwipeRequest request = new SwipeRequest(userId, SwipeType.LIKE);
 
                 // Act & Assert
-                assertThrows(InvalidSwipeException.class, () -> swipeService.recordSwipe(userId, request));
+                InvalidSwipeException exception = assertThrows(InvalidSwipeException.class,
+                                () -> swipeService.recordSwipe(userId, request));
+                assertNotNull(exception);
 
                 verify(swipeRepository, never()).save(any(Swipe.class));
         }

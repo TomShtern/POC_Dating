@@ -27,11 +27,13 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * ============================================================================
  */
+@SuppressWarnings("null")
 class ActivityScorerTest {
 
     private ActivityScorer scorer;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         scorer = new ActivityScorer();
         ReflectionTestUtils.setField(scorer, "weight", 0.15);

@@ -20,10 +20,13 @@ import java.time.temporal.ChronoUnit;
 @Component
 @RequiredArgsConstructor
 @Slf4j
+@SuppressWarnings("null")
 public class CacheWarmer implements ApplicationRunner {
 
     private final UserRepository userRepository;
     private final UserService userService;
+
+    private final org.springframework.beans.factory.ObjectProvider<CacheWarmer> selfProvider;
 
     // Maximum number of users to warm cache for
     private static final int MAX_USERS_TO_WARM = 1000;
@@ -34,7 +37,8 @@ public class CacheWarmer implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         log.info("Starting cache warming for User Service...");
-        warmCaches();
+        // Use self-injection to ensure @Async proxy is used
+        selfProvider.getIfAvailable(() -> this).warmCaches();
     }
 
     @Async
@@ -51,14 +55,8 @@ public class CacheWarmer implements ApplicationRunner {
             // Warm user profile cache
             int warmedProfiles = 0;
             for (var user : activeUsers.getContent()) {
-                try {
-                    // This will populate the cache via @Cacheable
-                    if (user.getId() != null) {
-                        userService.getUserById(user.getId());
-                        warmedProfiles++;
-                    }
-                } catch (Exception e) {
-                    log.debug("Failed to warm cache for user {}: {}", user.getId(), e.getMessage());
+                if (warmUserProfile(user)) {
+                    warmedProfiles++;
                 }
             }
 
@@ -67,5 +65,18 @@ public class CacheWarmer implements ApplicationRunner {
         } catch (Exception e) {
             log.error("Cache warming failed: {}", e.getMessage(), e);
         }
+    }
+
+    private boolean warmUserProfile(com.dating.user.model.User user) {
+        try {
+            // This will populate the cache via @Cacheable
+            if (user.getId() != null) {
+                userService.getUserById(user.getId());
+                return true;
+            }
+        } catch (Exception e) {
+            log.debug("Failed to warm cache for user {}: {}", user.getId(), e.getMessage());
+        }
+        return false;
     }
 }

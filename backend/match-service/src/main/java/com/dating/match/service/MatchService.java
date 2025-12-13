@@ -10,8 +10,7 @@ import com.dating.match.event.MatchEventPublisher;
 import com.dating.match.exception.UnauthorizedMatchAccessException;
 import com.dating.match.model.Match;
 import com.dating.match.repository.MatchRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
@@ -31,19 +30,27 @@ import java.util.UUID;
  * Service for match management operations.
  */
 @Service
-@RequiredArgsConstructor
-@Slf4j
 public class MatchService {
+
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(MatchService.class);
 
     private final MatchRepository matchRepository;
     private final UserServiceClient userServiceClient;
     private final MatchEventPublisher eventPublisher;
 
+    public MatchService(MatchRepository matchRepository,
+            UserServiceClient userServiceClient,
+            MatchEventPublisher eventPublisher) {
+        this.matchRepository = matchRepository;
+        this.userServiceClient = userServiceClient;
+        this.eventPublisher = eventPublisher;
+    }
+
     /**
      * Get all active matches for a user.
      *
      * @param userId User ID
-     * @param limit Page size
+     * @param limit  Page size
      * @param offset Page offset
      * @return List of matches
      */
@@ -70,7 +77,7 @@ public class MatchService {
      * Get match details.
      *
      * @param matchId Match ID
-     * @param userId User ID (for authorization)
+     * @param userId  User ID (for authorization)
      * @return Match details
      */
     @Cacheable(value = CacheConfig.MATCH_DETAILS_CACHE, key = "#matchId")
@@ -94,9 +101,9 @@ public class MatchService {
      * Unmatch (end a match).
      *
      * @param matchId Match ID
-     * @param userId User ID (for authorization)
+     * @param userId  User ID (for authorization)
      */
-    @CacheEvict(value = {CacheConfig.MATCHES_CACHE, CacheConfig.MATCH_DETAILS_CACHE}, allEntries = true)
+    @CacheEvict(value = { CacheConfig.MATCHES_CACHE, CacheConfig.MATCH_DETAILS_CACHE }, allEntries = true)
     @Transactional
     @SuppressWarnings("null")
     public void unmatch(@NonNull UUID matchId, @NonNull UUID userId) {
@@ -122,6 +129,7 @@ public class MatchService {
     /**
      * Map Match entity to MatchResponse DTO.
      */
+    @SuppressWarnings("null")
     private MatchResponse mapToMatchResponse(@NonNull Match match, @NonNull UUID currentUserId) {
         UUID otherUserId = match.getOtherUserId(currentUserId);
 
@@ -150,8 +158,7 @@ public class MatchService {
                     user.profilePictureUrl(),
                     null, // Last message would come from chat-service
                     null,
-                    0
-            );
+                    0);
         } catch (Exception e) {
             log.warn("Failed to get user info for {}: {}", userId, e.getMessage());
             return new MatchResponse.MatchedUserInfo(
@@ -162,15 +169,15 @@ public class MatchService {
     /**
      * Map Match entity to MatchDetailResponse DTO.
      */
+    @SuppressWarnings("null")
     private MatchDetailResponse mapToMatchDetailResponse(@NonNull Match match) {
         var user1Info = getUserInfo(match.getUser1Id());
         var user2Info = getUserInfo(match.getUser2Id());
 
-        BigDecimal score = match.getMatchScore() != null ?
-                match.getMatchScore().getScore() : BigDecimal.ZERO;
+        BigDecimal score = match.getMatchScore() != null ? match.getMatchScore().getScore() : BigDecimal.ZERO;
 
-        Map<String, Object> factors = match.getMatchScore() != null ?
-                match.getMatchScore().getFactors() : new HashMap<>();
+        Map<String, Object> factors = match.getMatchScore() != null ? match.getMatchScore().getFactors()
+                : new HashMap<>();
 
         return new MatchDetailResponse(
                 match.getId(),
@@ -178,8 +185,7 @@ public class MatchService {
                 user2Info,
                 score,
                 factors,
-                match.getMatchedAt()
-        );
+                match.getMatchedAt());
     }
 
     /**

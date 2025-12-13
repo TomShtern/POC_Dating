@@ -37,6 +37,7 @@ public class CacheConfig {
      * Configure Redis cache manager with specific TTL for each cache.
      */
     @Bean
+    @SuppressWarnings("null")
     public CacheManager cacheManager(@org.springframework.lang.NonNull RedisConnectionFactory connectionFactory) {
         // Default cache configuration
         RedisCacheConfiguration defaultConfig = RedisCacheConfiguration.defaultCacheConfig()

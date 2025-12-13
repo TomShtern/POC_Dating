@@ -32,7 +32,6 @@ import lombok.extern.slf4j.Slf4j;
 public class LoginView extends VerticalLayout {
 
     private final UserService userService;
-    private final PageViewMetricsService pageViewMetrics;
 
     private EmailField emailField;
     private PasswordField passwordField;
@@ -41,7 +40,6 @@ public class LoginView extends VerticalLayout {
 
     public LoginView(UserService userService, PageViewMetricsService pageViewMetrics) {
         this.userService = userService;
-        this.pageViewMetrics = pageViewMetrics;
 
         // Record page view metric
         pageViewMetrics.recordPageView("login");
@@ -58,22 +56,22 @@ public class LoginView extends VerticalLayout {
         // Title
         H1 title = new H1("❤️ POC Dating");
         title.getStyle()
-            .set("color", "white")
-            .set("margin-bottom", "2rem");
+                .set("color", "white")
+                .set("margin-bottom", "2rem");
 
         Span subtitle = new Span("Find your perfect match");
         subtitle.getStyle()
-            .set("color", "rgba(255,255,255,0.8)")
-            .set("font-size", "1.2rem");
+                .set("color", "rgba(255,255,255,0.8)")
+                .set("font-size", "1.2rem");
 
         // Form container
         VerticalLayout formLayout = new VerticalLayout();
         formLayout.setWidth("400px");
         formLayout.setPadding(true);
         formLayout.getStyle()
-            .set("background", "white")
-            .set("border-radius", "12px")
-            .set("box-shadow", "0 8px 32px rgba(0,0,0,0.1)");
+                .set("background", "white")
+                .set("border-radius", "12px")
+                .set("box-shadow", "0 8px 32px rgba(0,0,0,0.1)");
 
         // Email field
         emailField = new EmailField("Email");
@@ -94,8 +92,8 @@ public class LoginView extends VerticalLayout {
         // Forgot password link
         RouterLink forgotPasswordLink = new RouterLink("Forgot Password?", ForgotPasswordView.class);
         forgotPasswordLink.getStyle()
-            .set("font-size", "0.9rem")
-            .set("color", "#667eea");
+                .set("font-size", "0.9rem")
+                .set("color", "#667eea");
 
         HorizontalLayout forgotLayout = new HorizontalLayout(forgotPasswordLink);
         forgotLayout.setJustifyContentMode(JustifyContentMode.END);
@@ -145,8 +143,8 @@ public class LoginView extends VerticalLayout {
             String firstName = response.getUser().getFirstName();
             String welcomeName = (firstName != null && !firstName.isEmpty()) ? firstName : "User";
             Notification.show("Welcome back, " + welcomeName + "!",
-                3000, Notification.Position.TOP_CENTER)
-                .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+                    3000, Notification.Position.TOP_CENTER)
+                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
 
             // Navigate to main app
             UI.getCurrent().navigate(SwipeView.class);

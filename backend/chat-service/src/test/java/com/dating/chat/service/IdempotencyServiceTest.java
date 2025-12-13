@@ -15,7 +15,13 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class IdempotencyServiceTest {
+
+    private static final String USER_ID = "user1";
+    private static final String KEY = "key1";
+    private static final String REDIS_KEY = "idempotency:user1:key1";
+    private static final String VALUE_1 = "1";
 
     @Mock
     private RedisTemplate<String, String> redisTemplate;
@@ -26,58 +32,59 @@ class IdempotencyServiceTest {
     private IdempotencyService idempotencyService;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         idempotencyService = new IdempotencyService(redisTemplate);
         lenient().when(redisTemplate.opsForValue()).thenReturn(valueOperations);
     }
 
     @Test
-    void checkAndSet_NewKey_ReturnsTrue() {
+    void checkAndSetShouldReturnTrueForNewKey() {
         when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(true);
 
-        boolean result = idempotencyService.checkAndSet("user1", "key1");
+        boolean result = idempotencyService.checkAndSet(USER_ID, KEY);
 
         assertTrue(result);
-        verify(valueOperations).setIfAbsent(eq("idempotency:user1:key1"), eq("1"), any(Duration.class));
+        verify(valueOperations).setIfAbsent(eq(REDIS_KEY), eq(VALUE_1), any(Duration.class));
     }
 
     @Test
-    void checkAndSet_ExistingKey_ReturnsFalse() {
+    void checkAndSetShouldReturnFalseForExistingKey() {
         when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(false);
 
-        boolean result = idempotencyService.checkAndSet("user1", "key1");
+        boolean result = idempotencyService.checkAndSet(USER_ID, KEY);
 
         assertFalse(result);
     }
 
     @Test
-    void checkAndSet_NullKey_ReturnsTrue() {
-        boolean result = idempotencyService.checkAndSet("user1", null);
+    void checkAndSetShouldReturnTrueForNullKey() {
+        boolean result = idempotencyService.checkAndSet(USER_ID, null);
 
         assertTrue(result);
         verify(valueOperations, never()).setIfAbsent(anyString(), anyString(), any(Duration.class));
     }
 
     @Test
-    void checkAndSet_EmptyKey_ReturnsTrue() {
-        boolean result = idempotencyService.checkAndSet("user1", "");
+    void checkAndSetShouldReturnTrueForEmptyKey() {
+        boolean result = idempotencyService.checkAndSet(USER_ID, "");
 
         assertTrue(result);
         verify(valueOperations, never()).setIfAbsent(anyString(), anyString(), any(Duration.class));
     }
 
     @Test
-    void checkAndSet_RedisError_ReturnsFalse() {
+    void checkAndSetShouldReturnFalseOnRedisError() {
         lenient().when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class)))
                 .thenThrow(new RuntimeException("Redis error"));
 
-        boolean result = idempotencyService.checkAndSet("user1", "key1");
+        boolean result = idempotencyService.checkAndSet(USER_ID, KEY);
 
         assertFalse(result); // Fails closed for security
     }
 
     @Test
-    void generateKey_ReturnsUniqueKeys() {
+    void generateKeyShouldReturnUniqueKeys() {
         String key1 = idempotencyService.generateKey();
         String key2 = idempotencyService.generateKey();
 
@@ -87,30 +94,30 @@ class IdempotencyServiceTest {
     }
 
     @Test
-    void clear_DeletesKey() {
-        idempotencyService.clear("user1", "key1");
+    void clearShouldDeleteKey() {
+        idempotencyService.clear(USER_ID, KEY);
 
-        verify(redisTemplate).delete("idempotency:user1:key1");
+        verify(redisTemplate).delete(REDIS_KEY);
     }
 
     @Test
-    void clear_NullKey_DoesNothing() {
-        idempotencyService.clear("user1", null);
+    void clearShouldDoNothingForNullKey() {
+        idempotencyService.clear(USER_ID, null);
 
         verify(redisTemplate, never()).delete(anyString());
     }
 
     @Test
-    void clear_EmptyKey_DoesNothing() {
-        idempotencyService.clear("user1", "");
+    void clearShouldDoNothingForEmptyKey() {
+        idempotencyService.clear(USER_ID, "");
 
         verify(redisTemplate, never()).delete(anyString());
     }
 
     @Test
-    void clear_RedisError_DoesNotThrow() {
+    void clearShouldNotThrowOnRedisError() {
         doThrow(new RuntimeException("Redis error")).when(redisTemplate).delete(anyString());
 
-        assertDoesNotThrow(() -> idempotencyService.clear("user1", "key1"));
+        assertDoesNotThrow(() -> idempotencyService.clear(USER_ID, KEY));
     }
 }

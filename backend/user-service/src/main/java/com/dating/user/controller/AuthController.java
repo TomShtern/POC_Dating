@@ -24,6 +24,7 @@ import java.util.UUID;
 @RequestMapping("/api/users/auth")
 @RequiredArgsConstructor
 @Slf4j
+@SuppressWarnings("null")
 public class AuthController {
 
     private final AuthService authService;

@@ -50,6 +50,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Disabled("Integration test requires full runtime environment (Redis, RabbitMQ, etc.)")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
+@SuppressWarnings("null")
 class WebSocketIntegrationTest {
 
     @LocalServerPort
@@ -69,6 +70,7 @@ class WebSocketIntegrationTest {
     private UUID matchId;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         websocketUrl = "ws://localhost:" + port + "/ws";
 
@@ -119,6 +121,7 @@ class WebSocketIntegrationTest {
     }
 
     @Test
+    @SuppressWarnings("java:S2925")
     void shouldSendAndReceiveMessage() throws Exception {
         // Create tokens for both users
         String token1 = generateToken(user1Id.toString(), "user1");

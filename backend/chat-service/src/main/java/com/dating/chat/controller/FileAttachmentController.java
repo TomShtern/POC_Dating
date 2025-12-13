@@ -52,8 +52,7 @@ public class FileAttachmentController {
                 attachment.getOriginalFilename(),
                 attachment.getContentType(),
                 attachment.getFileSize(),
-                attachment.getStatus().name()
-        ));
+                attachment.getStatus().name()));
     }
 
     /**
@@ -70,8 +69,7 @@ public class FileAttachmentController {
                 attachment.getOriginalFilename(),
                 attachment.getContentType(),
                 attachment.getFileSize(),
-                attachment.getStatus().name()
-        ));
+                attachment.getStatus().name()));
     }
 
     /**
@@ -99,16 +97,19 @@ public class FileAttachmentController {
         }
 
         byte[] content = attachmentService.getFileContent(attachmentId);
-        String filename = attachment.getOriginalFilename() != null ?
-                attachment.getOriginalFilename() : "download";
+        String filename = attachment.getOriginalFilename() != null ? attachment.getOriginalFilename() : "download";
 
         // Sanitize filename to prevent header injection
         String sanitizedFilename = filename
                 .replaceAll("[\\r\\n]", "") // Remove newlines
-                .replace("\"", "\\\"")       // Escape quotes
+                .replace("\"", "\\\"") // Escape quotes
                 .replaceAll("[^\\w\\s.\\-]", "_"); // Replace special chars
 
         String contentType = attachment.getContentType();
+        if (contentType == null) {
+            contentType = MediaType.APPLICATION_OCTET_STREAM_VALUE;
+        }
+
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=\"" + sanitizedFilename + "\"")
@@ -144,6 +145,6 @@ public class FileAttachmentController {
             String filename,
             String contentType,
             Long fileSize,
-            String status
-    ) {}
+            String status) {
+    }
 }

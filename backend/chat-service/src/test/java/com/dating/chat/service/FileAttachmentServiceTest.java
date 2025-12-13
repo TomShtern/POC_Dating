@@ -24,7 +24,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class FileAttachmentServiceTest {
+
+    private static final String CONTENT_TYPE_JPEG = "image/jpeg";
+    private static final String TEST_FILENAME = "test.jpg";
+    private static final String ALLOWED_TYPES = "image/jpeg,image/png,image/gif";
 
     @Mock
     private FileAttachmentRepository attachmentRepository;
@@ -38,23 +43,24 @@ class FileAttachmentServiceTest {
     private FileAttachmentService attachmentService;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         attachmentService = new FileAttachmentService(attachmentRepository);
         ReflectionTestUtils.setField(attachmentService, "attachmentsEnabled", true);
         ReflectionTestUtils.setField(attachmentService, "maxFileSize", 10485760L);
-        ReflectionTestUtils.setField(attachmentService, "allowedTypes", "image/jpeg,image/png,image/gif");
+        ReflectionTestUtils.setField(attachmentService, "allowedTypes", ALLOWED_TYPES);
         ReflectionTestUtils.setField(attachmentService, "storagePath", tempDir.toString());
     }
 
     @Test
-    void uploadAttachment_Success() throws IOException {
+    void uploadAttachmentShouldSucceed() throws IOException {
         UUID userId = UUID.randomUUID();
         byte[] content = "test content".getBytes();
 
         when(multipartFile.isEmpty()).thenReturn(false);
         when(multipartFile.getSize()).thenReturn(1000L);
-        when(multipartFile.getContentType()).thenReturn("image/jpeg");
-        when(multipartFile.getOriginalFilename()).thenReturn("test.jpg");
+        when(multipartFile.getContentType()).thenReturn(CONTENT_TYPE_JPEG);
+        when(multipartFile.getOriginalFilename()).thenReturn(TEST_FILENAME);
         when(multipartFile.getInputStream()).thenReturn(new ByteArrayInputStream(content));
         when(attachmentRepository.save(any(FileAttachment.class)))
                 .thenAnswer(invocation -> {
@@ -67,63 +73,68 @@ class FileAttachmentServiceTest {
 
         assertNotNull(result);
         assertEquals(userId, result.getUploadedBy());
-        assertEquals("test.jpg", result.getOriginalFilename());
-        assertEquals("image/jpeg", result.getContentType());
+        assertEquals(TEST_FILENAME, result.getOriginalFilename());
+        assertEquals(CONTENT_TYPE_JPEG, result.getContentType());
         assertEquals(FileAttachment.AttachmentStatus.READY, result.getStatus());
     }
 
     @Test
-    void uploadAttachment_WhenDisabled_ThrowsException() {
+    void uploadAttachmentShouldThrowExceptionWhenDisabled() {
         ReflectionTestUtils.setField(attachmentService, "attachmentsEnabled", false);
 
-        assertThrows(FileValidationException.class, () ->
-                attachmentService.uploadAttachment(UUID.randomUUID(), multipartFile));
+        FileValidationException exception = assertThrows(FileValidationException.class,
+                () -> attachmentService.uploadAttachment(UUID.randomUUID(), multipartFile));
+        assertNotNull(exception);
     }
 
     @Test
-    void uploadAttachment_EmptyFile_ThrowsException() {
+    void uploadAttachmentShouldThrowExceptionWhenEmptyFile() {
         when(multipartFile.isEmpty()).thenReturn(true);
 
-        assertThrows(FileValidationException.class, () ->
-                attachmentService.uploadAttachment(UUID.randomUUID(), multipartFile));
+        FileValidationException exception = assertThrows(FileValidationException.class,
+                () -> attachmentService.uploadAttachment(UUID.randomUUID(), multipartFile));
+        assertNotNull(exception);
     }
 
     @Test
-    void uploadAttachment_FileTooLarge_ThrowsException() {
+    void uploadAttachmentShouldThrowExceptionWhenFileTooLarge() {
         when(multipartFile.isEmpty()).thenReturn(false);
         when(multipartFile.getSize()).thenReturn(20000000L);
 
-        assertThrows(FileValidationException.class, () ->
-                attachmentService.uploadAttachment(UUID.randomUUID(), multipartFile));
+        FileValidationException exception = assertThrows(FileValidationException.class,
+                () -> attachmentService.uploadAttachment(UUID.randomUUID(), multipartFile));
+        assertNotNull(exception);
     }
 
     @Test
-    void uploadAttachment_InvalidContentType_ThrowsException() {
+    void uploadAttachmentShouldThrowExceptionWhenInvalidContentType() {
         when(multipartFile.isEmpty()).thenReturn(false);
         when(multipartFile.getSize()).thenReturn(1000L);
         when(multipartFile.getContentType()).thenReturn("application/exe");
 
-        assertThrows(FileValidationException.class, () ->
-                attachmentService.uploadAttachment(UUID.randomUUID(), multipartFile));
+        FileValidationException exception = assertThrows(FileValidationException.class,
+                () -> attachmentService.uploadAttachment(UUID.randomUUID(), multipartFile));
+        assertNotNull(exception);
     }
 
     @Test
-    void uploadAttachment_InvalidFilename_ThrowsException() {
+    void uploadAttachmentShouldThrowExceptionWhenInvalidFilename() {
         when(multipartFile.isEmpty()).thenReturn(false);
         when(multipartFile.getSize()).thenReturn(1000L);
-        when(multipartFile.getContentType()).thenReturn("image/jpeg");
+        when(multipartFile.getContentType()).thenReturn(CONTENT_TYPE_JPEG);
         when(multipartFile.getOriginalFilename()).thenReturn("../test.jpg");
 
-        assertThrows(FileValidationException.class, () ->
-                attachmentService.uploadAttachment(UUID.randomUUID(), multipartFile));
+        FileValidationException exception = assertThrows(FileValidationException.class,
+                () -> attachmentService.uploadAttachment(UUID.randomUUID(), multipartFile));
+        assertNotNull(exception);
     }
 
     @Test
-    void getAttachment_Found_ReturnsAttachment() {
+    void getAttachmentShouldReturnAttachmentWhenFound() {
         UUID attachmentId = UUID.randomUUID();
         FileAttachment expected = FileAttachment.builder()
                 .id(attachmentId)
-                .originalFilename("test.jpg")
+                .originalFilename(TEST_FILENAME)
                 .build();
 
         when(attachmentRepository.findById(attachmentId)).thenReturn(Optional.of(expected));
@@ -134,16 +145,17 @@ class FileAttachmentServiceTest {
     }
 
     @Test
-    void getAttachment_NotFound_ThrowsException() {
+    void getAttachmentShouldThrowExceptionWhenNotFound() {
         UUID attachmentId = UUID.randomUUID();
         when(attachmentRepository.findById(attachmentId)).thenReturn(Optional.empty());
 
-        assertThrows(AttachmentNotFoundException.class, () ->
-                attachmentService.getAttachment(attachmentId));
+        AttachmentNotFoundException exception = assertThrows(AttachmentNotFoundException.class,
+                () -> attachmentService.getAttachment(attachmentId));
+        assertNotNull(exception);
     }
 
     @Test
-    void getAttachmentForUser_Found_ReturnsAttachment() {
+    void getAttachmentForUserShouldReturnAttachmentWhenFound() {
         UUID attachmentId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         FileAttachment expected = FileAttachment.builder()
@@ -160,7 +172,7 @@ class FileAttachmentServiceTest {
     }
 
     @Test
-    void linkToMessage_UpdatesAttachment() {
+    void linkToMessageShouldUpdateAttachment() {
         UUID attachmentId = UUID.randomUUID();
         UUID messageId = UUID.randomUUID();
         FileAttachment attachment = FileAttachment.builder()
@@ -176,13 +188,13 @@ class FileAttachmentServiceTest {
     }
 
     @Test
-    void deleteAttachment_MarksAsDeleted() {
+    void deleteAttachmentShouldMarkAsDeleted() {
         UUID attachmentId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         FileAttachment attachment = FileAttachment.builder()
                 .id(attachmentId)
                 .uploadedBy(userId)
-                .storagePath(tempDir.resolve("test.jpg").toString())
+                .storagePath(tempDir.resolve(TEST_FILENAME).toString())
                 .build();
 
         when(attachmentRepository.findByIdAndUploadedBy(attachmentId, userId))

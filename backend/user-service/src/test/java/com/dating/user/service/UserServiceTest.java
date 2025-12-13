@@ -26,7 +26,17 @@ import static org.mockito.Mockito.*;
  * Unit tests for UserService.
  */
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class UserServiceTest {
+
+    private static final String TEST_EMAIL = "test@example.com";
+    private static final String TEST_USERNAME = "testuser";
+    private static final String FIRST_NAME = "John";
+    private static final String LAST_NAME = "Doe";
+    private static final String UPDATED_FIRST_NAME = "Jane";
+    private static final String UPDATED_LAST_NAME = "Smith";
+    private static final String UPDATED_BIO = "New bio";
+    private static final String ERROR_USER_NOT_FOUND = "User not found";
 
     @Mock
     private UserRepository userRepository;
@@ -45,31 +55,32 @@ class UserServiceTest {
     private UUID userId;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         userId = UUID.randomUUID();
 
         testUser = User.builder()
                 .id(userId)
-                .email("test@example.com")
-                .username("testuser")
+                .email(TEST_EMAIL)
+                .username(TEST_USERNAME)
                 .passwordHash("$2a$12$hashedpassword")
-                .firstName("John")
-                .lastName("Doe")
+                .firstName(FIRST_NAME)
+                .lastName(LAST_NAME)
                 .status("ACTIVE")
                 .build();
 
         userResponse = UserResponse.builder()
                 .id(userId)
-                .email("test@example.com")
-                .username("testuser")
-                .firstName("John")
-                .lastName("Doe")
+                .email(TEST_EMAIL)
+                .username(TEST_USERNAME)
+                .firstName(FIRST_NAME)
+                .lastName(LAST_NAME)
                 .build();
     }
 
     @Test
     @DisplayName("Should get user by ID successfully")
-    void testGetUserById_Success() {
+    void getUserByIdShouldSucceed() {
         // Arrange
         when(userRepository.findById(userId)).thenReturn(Optional.of(testUser));
         when(userMapper.toUserResponse(testUser)).thenReturn(userResponse);
@@ -80,13 +91,13 @@ class UserServiceTest {
         // Assert
         assertNotNull(response);
         assertEquals(userId, response.getId());
-        assertEquals("test@example.com", response.getEmail());
+        assertEquals(TEST_EMAIL, response.getEmail());
         verify(userRepository).findById(userId);
     }
 
     @Test
     @DisplayName("Should throw exception when user not found")
-    void testGetUserById_NotFound() {
+    void getUserByIdShouldThrowWhenNotFound() {
         // Arrange
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
@@ -95,17 +106,17 @@ class UserServiceTest {
                 UserNotFoundException.class,
                 () -> userService.getUserById(userId));
 
-        assertTrue(exception.getMessage().contains("User not found"));
+        assertTrue(exception.getMessage().contains(ERROR_USER_NOT_FOUND));
     }
 
     @Test
     @DisplayName("Should update user successfully")
-    void testUpdateUser_Success() {
+    void updateUserShouldSucceed() {
         // Arrange
         UpdateUserRequest request = UpdateUserRequest.builder()
-                .firstName("Jane")
-                .lastName("Smith")
-                .bio("New bio")
+                .firstName(UPDATED_FIRST_NAME)
+                .lastName(UPDATED_LAST_NAME)
+                .bio(UPDATED_BIO)
                 .build();
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(testUser));
@@ -113,11 +124,11 @@ class UserServiceTest {
 
         UserResponse updatedResponse = UserResponse.builder()
                 .id(userId)
-                .email("test@example.com")
-                .username("testuser")
-                .firstName("Jane")
-                .lastName("Smith")
-                .bio("New bio")
+                .email(TEST_EMAIL)
+                .username(TEST_USERNAME)
+                .firstName(UPDATED_FIRST_NAME)
+                .lastName(UPDATED_LAST_NAME)
+                .bio(UPDATED_BIO)
                 .build();
         when(userMapper.toUserResponse(any(User.class))).thenReturn(updatedResponse);
 
@@ -126,20 +137,20 @@ class UserServiceTest {
 
         // Assert
         assertNotNull(response);
-        assertEquals("Jane", response.getFirstName());
-        assertEquals("Smith", response.getLastName());
-        assertEquals("New bio", response.getBio());
+        assertEquals(UPDATED_FIRST_NAME, response.getFirstName());
+        assertEquals(UPDATED_LAST_NAME, response.getLastName());
+        assertEquals(UPDATED_BIO, response.getBio());
 
         verify(userRepository).save(any(User.class));
-        verify(eventPublisher).publishUserUpdated(eq(userId), eq("profile"));
+        verify(eventPublisher).publishUserUpdated(userId, "profile");
     }
 
     @Test
     @DisplayName("Should throw exception when updating non-existent user")
-    void testUpdateUser_NotFound() {
+    void updateUserShouldThrowWhenNotFound() {
         // Arrange
         UpdateUserRequest request = UpdateUserRequest.builder()
-                .firstName("Jane")
+                .firstName(UPDATED_FIRST_NAME)
                 .build();
 
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
@@ -149,13 +160,13 @@ class UserServiceTest {
                 UserNotFoundException.class,
                 () -> userService.updateUser(userId, request));
 
-        assertTrue(exception.getMessage().contains("User not found"));
+        assertTrue(exception.getMessage().contains(ERROR_USER_NOT_FOUND));
         verify(userRepository, never()).save(any());
     }
 
     @Test
     @DisplayName("Should delete user successfully (soft delete)")
-    void testDeleteUser_Success() {
+    void deleteUserShouldSucceed() {
         // Arrange
         when(userRepository.findById(userId)).thenReturn(Optional.of(testUser));
         when(userRepository.save(any(User.class))).thenReturn(testUser);
@@ -171,7 +182,7 @@ class UserServiceTest {
 
     @Test
     @DisplayName("Should throw exception when deleting non-existent user")
-    void testDeleteUser_NotFound() {
+    void deleteUserShouldThrowWhenNotFound() {
         // Arrange
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
@@ -180,17 +191,17 @@ class UserServiceTest {
                 UserNotFoundException.class,
                 () -> userService.deleteUser(userId));
 
-        assertTrue(exception.getMessage().contains("User not found"));
+        assertTrue(exception.getMessage().contains(ERROR_USER_NOT_FOUND));
         verify(userRepository, never()).save(any());
         verify(eventPublisher, never()).publishUserDeleted(any());
     }
 
     @Test
     @DisplayName("Should update only provided fields")
-    void testUpdateUser_PartialUpdate() {
+    void updateUserShouldSupportPartialUpdate() {
         // Arrange
         UpdateUserRequest request = UpdateUserRequest.builder()
-                .firstName("Jane")
+                .firstName(UPDATED_FIRST_NAME)
                 .build();
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(testUser));
@@ -201,8 +212,8 @@ class UserServiceTest {
         userService.updateUser(userId, request);
 
         // Assert
-        assertEquals("Jane", testUser.getFirstName());
-        assertEquals("Doe", testUser.getLastName()); // Should remain unchanged
+        assertEquals(UPDATED_FIRST_NAME, testUser.getFirstName());
+        assertEquals(LAST_NAME, testUser.getLastName()); // Should remain unchanged
         verify(userRepository).save(testUser);
     }
 }
