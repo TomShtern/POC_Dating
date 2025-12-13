@@ -10,7 +10,7 @@ import org.springframework.cache.CacheManager;
 import org.springframework.data.redis.cache.RedisCache;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
-import org.springframework.lang.Nullable;
+
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -66,9 +66,10 @@ public class CacheStatisticsEndpoint {
     private Map<String, Object> getCacheInfo(String cacheName) {
         Map<String, Object> info = new HashMap<>();
         Cache cache = cacheManager.getCache(cacheName);
+        String statusKey = "status";
 
         if (cache == null) {
-            info.put("status", "NOT_FOUND");
+            info.put(statusKey, "NOT_FOUND");
             return info;
         }
 
@@ -81,14 +82,14 @@ public class CacheStatisticsEndpoint {
                 String keyPattern = cacheName + "::*";
                 Set<String> keys = redisTemplate.keys(keyPattern);
                 info.put("approximateKeyCount", keys != null ? keys.size() : 0);
-                info.put("status", "ACTIVE");
+                info.put(statusKey, "ACTIVE");
             } catch (Exception e) {
                 log.warn("Failed to get Redis cache info for {}: {}", cacheName, e.getMessage());
-                info.put("status", "ERROR");
+                info.put(statusKey, "ERROR");
                 info.put("error", e.getMessage());
             }
         } else {
-            info.put("status", "ACTIVE");
+            info.put(statusKey, "ACTIVE");
         }
 
         return info;

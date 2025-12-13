@@ -7,10 +7,6 @@ import com.dating.ui.dto.SendMessageRequest;
 import com.dating.ui.exception.ServiceException;
 import com.dating.ui.security.SecurityUtils;
 import feign.FeignException;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.core.instrument.Timer;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -26,22 +22,9 @@ import java.util.List;
 public class ChatService {
 
     private final ChatServiceClient chatClient;
-    private final Timer apiCallTimer;
-    private final Counter messagesSentCounter;
-    private final Counter messagesReadCounter;
 
-    public ChatService(ChatServiceClient chatClient, MeterRegistry meterRegistry) {
+    public ChatService(ChatServiceClient chatClient) {
         this.chatClient = chatClient;
-        this.apiCallTimer = Timer.builder("ui.api.call.time")
-            .description("Time spent calling backend services")
-            .tag("service", "chat-service")
-            .register(meterRegistry);
-        this.messagesSentCounter = Counter.builder("ui.messages.sent.total")
-            .description("Total number of messages sent")
-            .register(meterRegistry);
-        this.messagesReadCounter = Counter.builder("ui.messages.read.total")
-            .description("Total number of messages read/retrieved")
-            .register(meterRegistry);
     }
 
     /**

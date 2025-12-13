@@ -6,7 +6,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.cache.CacheManager;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -28,7 +27,6 @@ public class CacheWarmer implements ApplicationRunner {
 
     private final MatchRepository matchRepository;
     private final SwipeRepository swipeRepository;
-    private final CacheManager cacheManager;
 
     // Maximum number of users to warm cache for
     private static final int MAX_USERS_TO_WARM = 1000;

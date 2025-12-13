@@ -24,6 +24,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@SuppressWarnings("null")
 public class ChatService {
 
     private final MessageService messageService;
@@ -46,8 +47,12 @@ public class ChatService {
         // Get the other participant for WebSocket broadcast
         UUID receiverId = getOtherParticipant(request.conversationId(), senderId);
 
-        // Broadcast via WebSocket
-        broadcastNewMessage(message, receiverId);
+        // Broadcast via WebSocket (handles null receiverId internally)
+        if (receiverId != null) {
+            broadcastNewMessage(message, receiverId);
+        } else {
+            log.warn("Cannot broadcast message {} - other participant not found", message.getId());
+        }
 
         return message;
     }
@@ -128,9 +133,17 @@ public class ChatService {
                 indicator.isTyping(), indicator.matchId(), userId);
 
         // Broadcast to the other participant
+        @SuppressWarnings("null")
+        UUID otherParticipant = getOtherParticipant(indicator.matchId(), userId);
+        if (otherParticipant == null) {
+            log.warn("Cannot find other participant for typing indicator in conversation {}", indicator.matchId());
+            return;
+        }
+
         String destination = "/queue/typing";
+        String otherParticipantStr = otherParticipant.toString();
         messagingTemplate.convertAndSendToUser(
-                getOtherParticipant(indicator.matchId(), userId).toString(),
+                otherParticipantStr,
                 destination,
                 new TypingEvent(indicator.matchId(), userId, indicator.isTyping())
         );
@@ -148,6 +161,7 @@ public class ChatService {
             return;
         }
 
+        @SuppressWarnings("null")
         ChatMessage chatMessage = ChatMessage.messageReceived(
                 message.getId(),
                 message.getConversationId(),
@@ -187,7 +201,12 @@ public class ChatService {
      * @param readerId User who read the messages
      */
     private void broadcastReadStatus(UUID conversationId, UUID readerId) {
+        @SuppressWarnings("null")
         UUID senderId = getOtherParticipant(conversationId, readerId);
+        if (senderId == null) {
+            log.warn("Cannot broadcast read status for conversation {} - sender not found", conversationId);
+            return;
+        }
 
         ChatMessage statusUpdate = ChatMessage.statusUpdate(
                 ChatMessage.MessageType.MESSAGE_READ,
@@ -197,8 +216,9 @@ public class ChatService {
         );
 
         if (sessionManager.isUserOnline(senderId)) {
+            String senderIdStr = senderId.toString();
             messagingTemplate.convertAndSendToUser(
-                    senderId.toString(),
+                    senderIdStr,
                     "/queue/messages",
                     statusUpdate
             );
@@ -209,11 +229,15 @@ public class ChatService {
 
     /**
      * Get the other participant in a conversation.
-     * This looks at messages in the conversation to find a sender other than the current user.
-     * TODO: For production, this should look up match participants from Match Service.
+     * This looks at messages in the conversation to find a sender other than the
+     * current user.
+     * This looks at messages in the conversation to find a sender other than the
+     * current user.
+     * NOTE: For production, this should look up match participants from Match
+     * Service.
      *
      * @param conversationId Conversation ID
-     * @param userId Known user ID
+     * @param userId         Known user ID
      * @return Other participant ID, or null if not determinable
      */
     private UUID getOtherParticipant(UUID conversationId, UUID userId) {
@@ -223,7 +247,7 @@ public class ChatService {
 
         return messages.stream()
                 .map(MessageResponse::getSenderId)
-                .filter(senderId -> !senderId.equals(userId))
+                .filter(senderId -> senderId != null && !senderId.equals(userId))
                 .findFirst()
                 .orElse(null);
     }

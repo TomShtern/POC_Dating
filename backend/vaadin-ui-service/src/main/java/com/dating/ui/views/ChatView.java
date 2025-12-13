@@ -28,7 +28,6 @@ import com.vaadin.flow.router.BeforeEvent;
 import com.vaadin.flow.router.HasUrlParameter;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.router.RouterLink;
 import com.vaadin.flow.shared.Registration;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
@@ -384,20 +383,6 @@ public class ChatView extends VerticalLayout implements HasUrlParameter<String> 
         return indicator;
     }
 
-    private void showTypingIndicator() {
-        if (typingIndicator != null) {
-            typingIndicator.setVisible(true);
-
-            // Hide after 4 seconds using scheduler (not blocking UI thread)
-            scheduler.schedule(() -> {
-                getUI().ifPresent(ui -> ui.access(() -> {
-                    if (typingIndicator != null) {
-                        typingIndicator.setVisible(false);
-                    }
-                }));
-            }, 4, TimeUnit.SECONDS);
-        }
-    }
 
     @Override
     protected void onAttach(AttachEvent attachEvent) {

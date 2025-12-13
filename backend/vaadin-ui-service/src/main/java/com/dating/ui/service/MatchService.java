@@ -9,16 +9,10 @@ import com.dating.ui.dto.User;
 import com.dating.ui.exception.ServiceException;
 import com.dating.ui.security.SecurityUtils;
 import feign.FeignException;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.core.instrument.Timer;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Service layer for match-related operations
@@ -29,35 +23,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public class MatchService {
 
     private final MatchServiceClient matchClient;
-    private final MeterRegistry meterRegistry;
-    private final Timer apiCallTimer;
-    private final Timer feedGenerationTimer;
-    private final Map<String, Counter> swipeCounters;
-    private final Counter matchCounter;
 
-    public MatchService(MatchServiceClient matchClient, MeterRegistry meterRegistry) {
+    public MatchService(MatchServiceClient matchClient) {
         this.matchClient = matchClient;
-        this.meterRegistry = meterRegistry;
-        this.swipeCounters = new ConcurrentHashMap<>();
-        this.apiCallTimer = Timer.builder("ui.api.call.time")
-            .description("Time spent calling backend services")
-            .tag("service", "match-service")
-            .register(meterRegistry);
-        this.feedGenerationTimer = Timer.builder("ui.feed.generation.time")
-            .description("Time spent generating/fetching user feed")
-            .register(meterRegistry);
-        this.matchCounter = Counter.builder("ui.matches.total")
-            .description("Total number of matches created")
-            .register(meterRegistry);
-    }
-
-    private Counter getSwipeCounter(SwipeType swipeType) {
-        return swipeCounters.computeIfAbsent(swipeType.name(), key ->
-            Counter.builder("ui.swipes.total")
-                .description("Total number of swipes by direction")
-                .tag("direction", swipeType.name().toLowerCase())
-                .register(meterRegistry)
-        );
     }
 
     /**

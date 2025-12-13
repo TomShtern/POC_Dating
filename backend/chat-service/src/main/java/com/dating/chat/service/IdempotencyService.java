@@ -18,6 +18,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@SuppressWarnings("null")
 public class IdempotencyService {
 
     private final RedisTemplate<String, String> redisTemplate;

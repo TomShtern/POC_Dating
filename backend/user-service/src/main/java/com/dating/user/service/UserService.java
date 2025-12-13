@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +29,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@SuppressWarnings("null")
 public class UserService {
 
     private final UserRepository userRepository;
@@ -140,8 +142,8 @@ public class UserService {
      * @return List of candidate user responses
      */
     @Transactional(readOnly = true)
-    public List<UserResponse> getCandidates(UUID userId, int minAge, int maxAge,
-                                            int maxDistance, List<UUID> excludeIds) {
+    public List<UserResponse> getCandidates(@NonNull UUID userId, int minAge, int maxAge,
+            int maxDistance, @NonNull List<UUID> excludeIds) {
         log.debug("Getting candidates for user: {}, minAge: {}, maxAge: {}, excludeIds count: {}",
                 userId, minAge, maxAge, excludeIds != null ? excludeIds.size() : 0);
 
@@ -172,7 +174,7 @@ public class UserService {
      * @return List of user responses
      */
     @Transactional(readOnly = true)
-    public List<UserResponse> getUsersByIds(List<UUID> userIds) {
+    public List<UserResponse> getUsersByIds(@NonNull List<UUID> userIds) {
         log.debug("Getting users by IDs, count: {}", userIds != null ? userIds.size() : 0);
 
         if (userIds == null || userIds.isEmpty()) {

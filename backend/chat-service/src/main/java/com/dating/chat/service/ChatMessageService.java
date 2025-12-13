@@ -38,13 +38,13 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@SuppressWarnings("null")
 public class ChatMessageService {
 
     private final MessageRepository messageRepository;
     private final ConversationRepository conversationRepository;
 
-    @Value("${app.chat.max-history-size:100}")
-    private int maxHistorySize;
+
 
     @Value("${app.chat.max-page-size:100}")
     private int maxPageSize;
@@ -76,6 +76,7 @@ public class ChatMessageService {
             @CacheEvict(value = "messages", allEntries = true),
             @CacheEvict(value = "conversations", key = "#matchId")
     })
+    @SuppressWarnings("null")
     public ChatMessageEvent saveMessage(UUID matchId, UUID senderId, String senderName,
                                         String content, MessageType type) {
         // Find the conversation
@@ -116,15 +117,19 @@ public class ChatMessageService {
      */
     @Transactional
     @CacheEvict(value = "messages", allEntries = true)
+    @SuppressWarnings("null")
     public void markMessageAsDelivered(UUID messageId) {
-        messageRepository.findById(messageId).ifPresent(message -> {
-            if (message.getStatus() == MessageStatus.SENT) {
-                message.setStatus(MessageStatus.DELIVERED);
-                message.setDeliveredAt(Instant.now());
-                messageRepository.save(message);
-                log.debug("Message marked as delivered: {}", messageId);
-            }
-        });
+        Message message = messageRepository.findById(messageId).orElse(null);
+        if (message == null) {
+            log.warn("Message not found for delivery status update: {}", messageId);
+            return;
+        }
+        if (message.getStatus() == MessageStatus.SENT) {
+            message.setStatus(MessageStatus.DELIVERED);
+            message.setDeliveredAt(Instant.now());
+            messageRepository.save(message);
+            log.debug("Message marked as delivered: {}", messageId);
+        }
     }
 
     /**
@@ -164,6 +169,7 @@ public class ChatMessageService {
      * Get or create a conversation for a match.
      */
     @Transactional
+    @SuppressWarnings("null")
     public Conversation getOrCreateConversation(UUID matchId, UUID user1Id, UUID user2Id) {
         return conversationRepository.findByMatchId(matchId)
                 .orElseGet(() -> {

@@ -97,6 +97,7 @@ public class RabbitMQConfig {
      * JSON message converter for RabbitMQ messages.
      */
     @Bean
+    @SuppressWarnings("null")
     public MessageConverter jsonMessageConverter() {
         return new Jackson2JsonMessageConverter();
     }
@@ -105,6 +106,7 @@ public class RabbitMQConfig {
      * RabbitMQ template configured with JSON converter.
      */
     @Bean
+    @SuppressWarnings("null")
     public RabbitTemplate rabbitTemplate(@org.springframework.lang.NonNull ConnectionFactory connectionFactory) {
         RabbitTemplate rabbitTemplate = new RabbitTemplate(connectionFactory);
         rabbitTemplate.setMessageConverter(jsonMessageConverter());

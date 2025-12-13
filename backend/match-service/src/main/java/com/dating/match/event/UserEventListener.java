@@ -6,7 +6,6 @@ import com.dating.common.event.UserRegisteredEvent;
 import com.dating.common.event.UserUpdatedEvent;
 import com.dating.match.config.CacheConfig;
 import com.dating.match.repository.MatchRepository;
-import com.dating.match.repository.SwipeRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -27,7 +26,6 @@ public class UserEventListener {
 
     private final CacheManager cacheManager;
     private final MatchRepository matchRepository;
-    private final SwipeRepository swipeRepository;
 
     /**
      * Handle user registered event.

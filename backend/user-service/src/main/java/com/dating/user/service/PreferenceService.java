@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +25,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@SuppressWarnings("null")
 public class PreferenceService {
 
     private final UserRepository userRepository;
@@ -39,7 +41,7 @@ public class PreferenceService {
      */
     @Cacheable(value = CacheConfig.USER_PREFERENCES_CACHE, key = "#userId")
     @Transactional(readOnly = true)
-    public PreferencesResponse getPreferences(UUID userId) {
+    public PreferencesResponse getPreferences(@NonNull UUID userId) {
         log.debug("Getting preferences for user: {}", userId);
 
         // Verify user exists
@@ -109,7 +111,8 @@ public class PreferenceService {
         }
 
         // Validate age range
-        if (preference.getMinAge() > preference.getMaxAge()) {
+        if (preference.getMinAge() != null && preference.getMaxAge() != null &&
+                preference.getMinAge() > preference.getMaxAge()) {
             throw new IllegalArgumentException("Minimum age cannot be greater than maximum age");
         }
 

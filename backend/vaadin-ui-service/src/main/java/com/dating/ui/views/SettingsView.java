@@ -97,24 +97,6 @@ public class SettingsView extends VerticalLayout {
         }
     }
 
-    /**
-     * Save a single preference to the backend
-     */
-    private void savePreference(String preferenceName, Runnable updateAction, Checkbox checkbox) {
-        try {
-            User currentUser = userService.getCurrentUser();
-            updateAction.run();
-            userService.updateProfile(currentUser);
-            Notification.show("Preference saved", 2000, Notification.Position.TOP_CENTER)
-                .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
-        } catch (Exception ex) {
-            log.error("Failed to save preference: {}", preferenceName, ex);
-            Notification.show("Failed to save preference", 3000, Notification.Position.TOP_CENTER)
-                .addThemeVariants(NotificationVariant.LUMO_ERROR);
-            // Revert checkbox value
-            checkbox.setValue(!checkbox.getValue());
-        }
-    }
 
     /**
      * Save profile visibility preference

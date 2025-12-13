@@ -125,7 +125,7 @@ public class ChatWebSocketHandler {
                 chatMessage.getSenderId());
 
         try {
-            int count = chatService.markAsRead(
+            chatService.markAsRead(
                     chatMessage.getConversationId(),
                     chatMessage.getSenderId()
             );

@@ -17,6 +17,7 @@ import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +31,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@SuppressWarnings("null")
 public class MessageService {
 
     private final MessageRepository messageRepository;
@@ -210,9 +212,13 @@ public class MessageService {
      * @return Last message response or null
      */
     @Transactional(readOnly = true)
+    @Nullable
     public MessageResponse getLastMessage(UUID conversationId) {
         Message message = messageRepository.findLastMessageByMatchId(conversationId);
-        return message != null ? messageMapper.toMessageResponse(message) : null;
+        if (message == null) {
+            return null;
+        }
+        return messageMapper.toMessageResponse(message);
     }
 
     /**

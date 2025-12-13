@@ -27,28 +27,34 @@ public class CacheMetricsConfig {
     }
 
     @PostConstruct
+    @SuppressWarnings("null")
     public void bindCachesToRegistry() {
         Collection<String> cacheNames = cacheManager.getCacheNames();
         log.info("Registering cache metrics for {} caches", cacheNames.size());
 
         for (String cacheName : cacheNames) {
-            Cache cache = cacheManager.getCache(cacheName);
-            if (cache != null) {
-                // Register custom metrics for each cache
-                registerCacheMetrics(cacheName);
-                log.debug("Registered metrics for cache: {}", cacheName);
+            if (cacheName != null) {
+                Cache cache = cacheManager.getCache(cacheName);
+                if (cache != null) {
+                    // Register custom metrics for each cache
+                    registerCacheMetrics(cacheName);
+                    log.debug("Registered metrics for cache: {}", cacheName);
+                }
             }
         }
     }
 
     private void registerCacheMetrics(String cacheName) {
         // Register gauges for cache operations
+        @SuppressWarnings("null")
+        io.micrometer.core.instrument.Tags tags = io.micrometer.core.instrument.Tags.of("cache", cacheName);
         meterRegistry.gauge("cache.size",
-                io.micrometer.core.instrument.Tags.of("cache", cacheName),
+                tags,
                 cacheManager,
                 cm -> {
+                    @SuppressWarnings("null")
                     Cache cache = cm.getCache(cacheName);
-                    if (cache instanceof RedisCache redisCache) {
+                    if (cache instanceof RedisCache) {
                         // For Redis cache, we can't easily get size
                         return -1;
                     }

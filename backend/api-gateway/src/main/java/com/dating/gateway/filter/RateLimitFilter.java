@@ -9,9 +9,10 @@ import org.springframework.core.Ordered;
 import org.springframework.data.redis.core.ReactiveRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.lang.NonNull;
+import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
-import org.springframework.lang.NonNull;
 
 import java.time.Duration;
 
@@ -34,18 +35,17 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
     private static final String USER_ID_HEADER = "X-User-Id";
 
     @Override
-    @NonNull
-    public Mono<Void> filter(@NonNull ServerWebExchange exchange, @NonNull GatewayFilterChain chain) {
-        String userId = exchange.getRequest().getHeaders().getFirst(USER_ID_HEADER);
+    public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+        String userIdHeader = exchange.getRequest().getHeaders().getFirst(USER_ID_HEADER);
         String clientIp = getClientIp(exchange);
 
         // Determine the key and limit based on authentication status
         String key;
         int limit;
 
-        if (userId != null && !userId.isEmpty()) {
+        if (userIdHeader != null && !userIdHeader.isEmpty()) {
             // Authenticated user - limit by user ID
-            key = RATE_LIMIT_PREFIX + "user:" + userId;
+            key = RATE_LIMIT_PREFIX + "user:" + userIdHeader;
             limit = rateLimitConfig.getAuthenticatedLimit();
         } else {
             // Anonymous user - limit by IP address
@@ -55,7 +55,7 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
 
         return checkRateLimit(key, limit)
                 .flatMap(allowed -> {
-                    if (allowed) {
+                    if (Boolean.TRUE.equals(allowed)) {
                         return chain.filter(exchange);
                     } else {
                         log.warn("Rate limit exceeded for key: {}", key);
@@ -67,16 +67,21 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
     /**
      * Check if the request is within rate limit using Redis.
      */
+    @SuppressWarnings("null")
     private Mono<Boolean> checkRateLimit(@NonNull String key, int limit) {
         return redisTemplate.opsForValue()
                 .increment(key)
                 .flatMap(count -> {
                     if (count == 1) {
                         // First request - set expiration
-                        return redisTemplate.expire(key, Duration.ofSeconds(rateLimitConfig.getWindowSeconds()))
+                        long windowSeconds = rateLimitConfig.getWindowSeconds();
+                        @SuppressWarnings("null")
+                        Duration duration = Duration.ofSeconds(windowSeconds);
+                        return redisTemplate.expire(key, duration)
                                 .thenReturn(true);
                     }
-                    return Mono.just(count <= limit);
+                    Boolean withinLimit = count <= limit;
+                    return Mono.just(withinLimit);
                 })
                 .onErrorResume(e -> {
                     // If Redis is unavailable, allow the request
@@ -101,6 +106,7 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
     /**
      * Send rate limit exceeded response.
      */
+    @SuppressWarnings("null")
     private Mono<Void> onRateLimitExceeded(ServerWebExchange exchange) {
         exchange.getResponse().setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
         exchange.getResponse().getHeaders().add("Content-Type", "application/json");
@@ -110,8 +116,10 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
                 "{\"error\":\"Too Many Requests\",\"message\":\"Rate limit exceeded. Please try again later.\",\"status\":429,\"retryAfter\":%d}",
                 rateLimitConfig.getWindowSeconds());
 
-        return exchange.getResponse().writeWith(
-                Mono.just(exchange.getResponse().bufferFactory().wrap(body.getBytes())));
+        byte[] responseBytes = body.getBytes();
+        @SuppressWarnings("null")
+        Mono<DataBuffer> buffer = Mono.just(exchange.getResponse().bufferFactory().wrap(responseBytes));
+        return exchange.getResponse().writeWith(buffer);
     }
 
     @Override

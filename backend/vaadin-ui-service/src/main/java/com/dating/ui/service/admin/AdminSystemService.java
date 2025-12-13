@@ -4,7 +4,6 @@ import com.dating.ui.dto.admin.ServiceHealthDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -30,7 +29,6 @@ public class AdminSystemService {
     @Value("${services.recommendation-service.url:http://localhost:8084}")
     private String recommendationServiceUrl;
 
-    private final RestTemplate restTemplate = new RestTemplate();
     private final Random random = new Random();
 
     /**
@@ -54,8 +52,7 @@ public class AdminSystemService {
      * Check health of a specific service
      */
     private ServiceHealthDTO checkServiceHealth(String serviceName, String url, String port) {
-        long startTime = System.currentTimeMillis();
-        String healthUrl = url + "/actuator/health";
+            long startTime = System.currentTimeMillis();
 
         try {
             // In POC, we'll simulate the health check

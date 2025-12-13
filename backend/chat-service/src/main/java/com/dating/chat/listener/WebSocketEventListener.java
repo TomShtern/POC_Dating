@@ -5,7 +5,7 @@ import com.dating.chat.service.PresenceService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.lang.NonNull;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.messaging.SessionConnectEvent;
@@ -24,17 +24,18 @@ import org.springframework.web.socket.messaging.SessionUnsubscribeEvent;
 @Slf4j
 public class WebSocketEventListener {
 
-    private final SimpMessagingTemplate messagingTemplate;
     private final PresenceService presenceService;
+    private static final String UNKNOWN = "unknown";
 
     /**
      * Handle WebSocket connection event.
      */
     @EventListener
-    public void handleConnect(SessionConnectEvent event) {
+    @SuppressWarnings("null")
+    public void handleWebSocketConnectListener(@NonNull SessionConnectEvent event) {
         StompHeaderAccessor accessor = StompHeaderAccessor.wrap(event.getMessage());
-        String userId = "unknown";
-        String username = "unknown";
+        String userId = UNKNOWN;
+        String username = UNKNOWN;
         String sessionId = accessor.getSessionId();
 
         if (sessionId == null) {
@@ -42,16 +43,18 @@ public class WebSocketEventListener {
             return;
         }
 
-        if (accessor.getUser() instanceof StompPrincipal principal) {
+        var user = accessor.getUser();
+        if (user instanceof StompPrincipal principal) {
             userId = principal.userId();
             username = principal.username();
-        } else if (accessor.getUser() != null) {
-            userId = accessor.getUser().getName();
+        } else if (user != null) {
+            userId = user.getName();
         }
 
         log.info("WebSocket connected: userId={}, sessionId={}", userId, sessionId);
 
         // Track user as online in Redis
+        @SuppressWarnings("null")
         boolean wasOffline = presenceService.setOnline(userId, sessionId, username);
         if (wasOffline) {
             log.info("User came online: userId={}", userId);
@@ -62,9 +65,10 @@ public class WebSocketEventListener {
      * Handle WebSocket disconnection event.
      */
     @EventListener
-    public void handleDisconnect(SessionDisconnectEvent event) {
+    @SuppressWarnings("null")
+    public void handleWebSocketDisconnectListener(@NonNull SessionDisconnectEvent event) {
         StompHeaderAccessor accessor = StompHeaderAccessor.wrap(event.getMessage());
-        String userId = "unknown";
+        String userId = UNKNOWN;
         String sessionId = accessor.getSessionId();
 
         if (sessionId == null) {
@@ -72,10 +76,11 @@ public class WebSocketEventListener {
             return;
         }
 
-        if (accessor.getUser() instanceof StompPrincipal principal) {
+        var user = accessor.getUser();
+        if (user instanceof StompPrincipal principal) {
             userId = principal.userId();
-        } else if (accessor.getUser() != null) {
-            userId = accessor.getUser().getName();
+        } else if (user != null) {
+            userId = user.getName();
         }
 
         // Track user as offline in Redis
@@ -93,9 +98,10 @@ public class WebSocketEventListener {
      * Handle subscription event.
      */
     @EventListener
-    public void handleSubscribe(SessionSubscribeEvent event) {
+    public void handleSubscribe(@NonNull SessionSubscribeEvent event) {
         StompHeaderAccessor accessor = StompHeaderAccessor.wrap(event.getMessage());
-        String userId = accessor.getUser() != null ? accessor.getUser().getName() : "unknown";
+        var user = accessor.getUser();
+        String userId = user != null ? user.getName() : UNKNOWN;
         String destination = accessor.getDestination();
 
         log.debug("WebSocket subscribe: userId={}, destination={}", userId, destination);
@@ -105,9 +111,10 @@ public class WebSocketEventListener {
      * Handle unsubscription event.
      */
     @EventListener
-    public void handleUnsubscribe(SessionUnsubscribeEvent event) {
+    public void handleUnsubscribe(@NonNull SessionUnsubscribeEvent event) {
         StompHeaderAccessor accessor = StompHeaderAccessor.wrap(event.getMessage());
-        String userId = accessor.getUser() != null ? accessor.getUser().getName() : "unknown";
+        var user = accessor.getUser();
+        String userId = user != null ? user.getName() : UNKNOWN;
         String subscriptionId = accessor.getSubscriptionId();
 
         log.debug("WebSocket unsubscribe: userId={}, subscriptionId={}", userId, subscriptionId);

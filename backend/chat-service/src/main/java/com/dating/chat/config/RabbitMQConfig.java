@@ -11,7 +11,6 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
-import org.springframework.lang.NonNull;
 import org.springframework.context.annotation.Configuration;
 
 /**
@@ -183,6 +182,7 @@ public class RabbitMQConfig {
      * JSON message converter for RabbitMQ messages.
      */
     @Bean
+    @SuppressWarnings("null")
     public MessageConverter jsonMessageConverter() {
         return new Jackson2JsonMessageConverter();
     }
@@ -191,9 +191,11 @@ public class RabbitMQConfig {
      * RabbitMQ template configured with JSON converter.
      */
     @Bean
-    public RabbitTemplate rabbitTemplate(@NonNull ConnectionFactory connectionFactory) {
+    @SuppressWarnings("null")
+    public RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory) {
         RabbitTemplate rabbitTemplate = new RabbitTemplate(connectionFactory);
-        rabbitTemplate.setMessageConverter(jsonMessageConverter());
+        MessageConverter messageConverter = jsonMessageConverter();
+        rabbitTemplate.setMessageConverter(messageConverter);
         return rabbitTemplate;
     }
 }

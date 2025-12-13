@@ -1,15 +1,12 @@
 package com.dating.ui.client;
 
-import com.dating.ui.dto.ConversationsListResponse;
 import com.dating.ui.dto.Conversation;
 import com.dating.ui.dto.Message;
-import com.dating.ui.dto.MessageListResponse;
 import com.dating.ui.dto.SendMessageRequest;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Feign Client for Chat Service

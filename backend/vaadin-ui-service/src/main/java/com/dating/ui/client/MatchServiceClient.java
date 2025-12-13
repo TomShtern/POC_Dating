@@ -2,7 +2,6 @@ package com.dating.ui.client;
 
 import com.dating.ui.dto.FeedResponse;
 import com.dating.ui.dto.Match;
-import com.dating.ui.dto.MatchListResponse;
 import com.dating.ui.dto.SwipeRequest;
 import com.dating.ui.dto.SwipeResponse;
 import com.dating.ui.dto.User;

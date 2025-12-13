@@ -8,13 +8,11 @@ import com.dating.match.repository.SwipeRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
-import java.time.Period;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * Service for generating the swiping feed.
@@ -22,6 +20,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@SuppressWarnings("null")
 public class FeedService {
 
     private final SwipeRepository swipeRepository;
@@ -38,7 +37,7 @@ public class FeedService {
      */
     @Cacheable(value = CacheConfig.FEED_CACHE, key = "#userId + '_' + #limit + '_' + #offset")
     @Transactional(readOnly = true)
-    public FeedResponse getFeed(UUID userId, int limit, int offset) {
+    public FeedResponse getFeed(@NonNull UUID userId, int limit, int offset) {
         log.debug("Getting feed for user {} with limit {} and offset {}", userId, limit, offset);
 
         // Get users already swiped on
@@ -58,7 +57,7 @@ public class FeedService {
             List<RecommendationServiceClient.RecommendedUser> filteredRecs = recommendations.recommendations()
                     .stream()
                     .filter(rec -> !excludeSet.contains(rec.id()))
-                    .collect(Collectors.toList());
+                    .toList();
 
             total = filteredRecs.size();
 
@@ -88,16 +87,20 @@ public class FeedService {
     /**
      * Get user info for feed display.
      */
-    private FeedResponse.FeedUserInfo getUserInfoForFeed(UUID userId, int compatibilityScore) {
+    private FeedResponse.FeedUserInfo getUserInfoForFeed(@NonNull UUID userId, int compatibilityScore) {
         try {
             var user = userServiceClient.getUserById(userId);
 
-            String name = (user.firstName() != null ? user.firstName() : "") +
-                    (user.lastName() != null ? " " + user.lastName() : "");
+            String firstName = user.firstName() != null ? user.firstName() : "";
+            String lastName = user.lastName() != null ? user.lastName() : "";
+            String name = (firstName + " " + lastName).trim();
+            if (name.isEmpty()) {
+                name = user.username();
+            }
 
             return new FeedResponse.FeedUserInfo(
                     user.id(),
-                    name.trim().isEmpty() ? user.username() : name.trim(),
+                    name,
                     user.age(),
                     user.profilePictureUrl(),
                     user.bio(),
@@ -107,15 +110,5 @@ public class FeedService {
             log.warn("Failed to get user info for {}: {}", userId, e.getMessage());
             return null;
         }
-    }
-
-    /**
-     * Calculate age from date of birth.
-     */
-    private int calculateAge(LocalDate dateOfBirth) {
-        if (dateOfBirth == null) {
-            return 0;
-        }
-        return Period.between(dateOfBirth, LocalDate.now()).getYears();
     }
 }

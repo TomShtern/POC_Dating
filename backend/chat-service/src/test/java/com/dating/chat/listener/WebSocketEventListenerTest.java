@@ -9,9 +9,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageHeaders;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.messaging.simp.stomp.StompCommand;
-import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.GenericMessage;
 import org.springframework.web.socket.messaging.SessionConnectEvent;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
@@ -26,16 +24,13 @@ import static org.mockito.Mockito.*;
 class WebSocketEventListenerTest {
 
     @Mock
-    private SimpMessagingTemplate messagingTemplate;
-
-    @Mock
     private PresenceService presenceService;
 
     private WebSocketEventListener eventListener;
 
     @BeforeEach
     void setUp() {
-        eventListener = new WebSocketEventListener(messagingTemplate, presenceService);
+        eventListener = new WebSocketEventListener(presenceService);
     }
 
     @Test
@@ -46,7 +41,7 @@ class WebSocketEventListenerTest {
 
         when(presenceService.setOnline("user123", "session123", "John")).thenReturn(true);
 
-        eventListener.handleConnect(event);
+        eventListener.handleWebSocketConnectListener(event);
 
         verify(presenceService).setOnline("user123", "session123", "John");
     }
@@ -59,7 +54,7 @@ class WebSocketEventListenerTest {
 
         when(presenceService.setOnline("user456", "session456", "unknown")).thenReturn(false);
 
-        eventListener.handleConnect(event);
+        eventListener.handleWebSocketConnectListener(event);
 
         verify(presenceService).setOnline("user456", "session456", "unknown");
     }
@@ -72,7 +67,7 @@ class WebSocketEventListenerTest {
 
         when(presenceService.setOffline("user123", "session123")).thenReturn(true);
 
-        eventListener.handleDisconnect(event);
+        eventListener.handleWebSocketDisconnectListener(event);
 
         verify(presenceService).setOffline("user123", "session123");
     }
@@ -86,7 +81,7 @@ class WebSocketEventListenerTest {
         when(presenceService.setOffline("user123", "session123")).thenReturn(false);
         when(presenceService.getSessionCount("user123")).thenReturn(1L);
 
-        eventListener.handleDisconnect(event);
+        eventListener.handleWebSocketDisconnectListener(event);
 
         verify(presenceService).setOffline("user123", "session123");
         verify(presenceService).getSessionCount("user123");

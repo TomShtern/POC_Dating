@@ -16,12 +16,16 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Service for match management operations.
@@ -45,7 +49,8 @@ public class MatchService {
      */
     @Cacheable(value = CacheConfig.MATCHES_CACHE, key = "#userId + '_' + #limit + '_' + #offset")
     @Transactional(readOnly = true)
-    public MatchListResponse getMatches(UUID userId, int limit, int offset) {
+    @SuppressWarnings("null")
+    public MatchListResponse getMatches(@NonNull UUID userId, int limit, int offset) {
         log.debug("Getting matches for user {} with limit {} and offset {}", userId, limit, offset);
 
         int page = offset / limit;
@@ -70,7 +75,8 @@ public class MatchService {
      */
     @Cacheable(value = CacheConfig.MATCH_DETAILS_CACHE, key = "#matchId")
     @Transactional(readOnly = true)
-    public MatchDetailResponse getMatchDetails(UUID matchId, UUID userId) {
+    @SuppressWarnings("null")
+    public MatchDetailResponse getMatchDetails(@NonNull UUID matchId, @NonNull UUID userId) {
         log.debug("Getting match details for {} by user {}", matchId, userId);
 
         Match match = matchRepository.findById(matchId)
@@ -92,7 +98,8 @@ public class MatchService {
      */
     @CacheEvict(value = {CacheConfig.MATCHES_CACHE, CacheConfig.MATCH_DETAILS_CACHE}, allEntries = true)
     @Transactional
-    public void unmatch(UUID matchId, UUID userId) {
+    @SuppressWarnings("null")
+    public void unmatch(@NonNull UUID matchId, @NonNull UUID userId) {
         log.debug("Unmatching {} by user {}", matchId, userId);
 
         Match match = matchRepository.findByIdAndUserId(matchId, userId)
@@ -115,7 +122,7 @@ public class MatchService {
     /**
      * Map Match entity to MatchResponse DTO.
      */
-    private MatchResponse mapToMatchResponse(Match match, UUID currentUserId) {
+    private MatchResponse mapToMatchResponse(@NonNull Match match, @NonNull UUID currentUserId) {
         UUID otherUserId = match.getOtherUserId(currentUserId);
 
         // Get other user's info
@@ -127,15 +134,19 @@ public class MatchService {
     /**
      * Get matched user info.
      */
-    private MatchResponse.MatchedUserInfo getMatchedUserInfo(UUID userId) {
+    private MatchResponse.MatchedUserInfo getMatchedUserInfo(@NonNull UUID userId) {
         try {
             var user = userServiceClient.getUserById(userId);
-            String name = (user.firstName() != null ? user.firstName() : "") +
-                    (user.lastName() != null ? " " + user.lastName() : "");
+            String firstName = user.firstName() != null ? user.firstName() : "";
+            String lastName = user.lastName() != null ? user.lastName() : "";
+            String name = (firstName + " " + lastName).trim();
+            if (name.isEmpty()) {
+                name = user.username();
+            }
 
             return new MatchResponse.MatchedUserInfo(
                     user.id(),
-                    name.trim().isEmpty() ? user.username() : name.trim(),
+                    name,
                     user.profilePictureUrl(),
                     null, // Last message would come from chat-service
                     null,
@@ -151,7 +162,7 @@ public class MatchService {
     /**
      * Map Match entity to MatchDetailResponse DTO.
      */
-    private MatchDetailResponse mapToMatchDetailResponse(Match match) {
+    private MatchDetailResponse mapToMatchDetailResponse(@NonNull Match match) {
         var user1Info = getUserInfo(match.getUser1Id());
         var user2Info = getUserInfo(match.getUser2Id());
 
@@ -174,15 +185,16 @@ public class MatchService {
     /**
      * Get basic user info for match details.
      */
-    private MatchDetailResponse.UserInfo getUserInfo(UUID userId) {
+    private MatchDetailResponse.UserInfo getUserInfo(@NonNull UUID userId) {
         try {
             var user = userServiceClient.getUserById(userId);
-            String name = (user.firstName() != null ? user.firstName() : "") +
-                    (user.lastName() != null ? " " + user.lastName() : "");
-            return new MatchDetailResponse.UserInfo(
-                    user.id(),
-                    name.trim().isEmpty() ? user.username() : name.trim()
-            );
+            String firstName = user.firstName() != null ? user.firstName() : "";
+            String lastName = user.lastName() != null ? user.lastName() : "";
+            String name = (firstName + " " + lastName).trim();
+            if (name.isEmpty()) {
+                name = user.username();
+            }
+            return new MatchDetailResponse.UserInfo(user.id(), name);
         } catch (Exception e) {
             log.warn("Failed to get user info for {}: {}", userId, e.getMessage());
             return new MatchDetailResponse.UserInfo(userId, "Unknown User");

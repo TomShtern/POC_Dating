@@ -60,6 +60,7 @@ public class ChatWebSocketController {
      * Server broadcasts to: /user/{recipientId}/queue/messages
      */
     @MessageMapping("/chat.send")
+    @SuppressWarnings("null")
     public void sendMessage(@Valid @Payload SendMessageRequest request, Principal principal) {
         if (principal == null) {
             log.error("Received message without authenticated principal");
@@ -107,8 +108,9 @@ public class ChatWebSocketController {
             UUID recipientId = chatMessageService.getOtherUserId(request.matchId(), senderId);
 
             // Send to recipient
+            String recipientIdStr = recipientId.toString();
             messagingTemplate.convertAndSendToUser(
-                    recipientId.toString(),
+                    recipientIdStr,
                     "/queue/messages",
                     savedMessage
             );
@@ -122,8 +124,9 @@ public class ChatWebSocketController {
             }
 
             // Send delivery confirmation back to sender
+            String senderIdStr = senderId.toString();
             messagingTemplate.convertAndSendToUser(
-                    senderId.toString(),
+                    senderIdStr,
                     "/queue/delivered",
                     new MessageDeliveredEvent(
                             savedMessage.messageId(),
@@ -147,6 +150,7 @@ public class ChatWebSocketController {
      * Server broadcasts to: /user/{recipientId}/queue/typing
      */
     @MessageMapping("/chat.typing")
+    @SuppressWarnings("null")
     public void typing(@Valid @Payload TypingIndicator indicator, Principal principal) {
         if (principal == null) {
             log.warn("Received typing indicator without authenticated principal");
@@ -173,8 +177,9 @@ public class ChatWebSocketController {
             UUID recipientId = chatMessageService.getOtherUserId(indicator.matchId(), senderId);
 
             // Send typing indicator to recipient
+            String recipientIdStr = recipientId.toString();
             messagingTemplate.convertAndSendToUser(
-                    recipientId.toString(),
+                    recipientIdStr,
                     "/queue/typing",
                     new TypingEvent(indicator.matchId(), senderId, indicator.isTyping())
             );
@@ -194,6 +199,7 @@ public class ChatWebSocketController {
      * Server broadcasts to: /user/{senderId}/queue/read
      */
     @MessageMapping("/chat.read")
+    @SuppressWarnings("null")
     public void markRead(@Valid @Payload MarkReadRequest request, Principal principal) {
         if (principal == null) {
             log.error("Received mark read without authenticated principal");
@@ -226,8 +232,9 @@ public class ChatWebSocketController {
             // Notify the original sender that their messages were read
             UUID senderId = chatMessageService.getOtherUserId(request.matchId(), readerId);
 
+            String senderIdStr = senderId.toString();
             messagingTemplate.convertAndSendToUser(
-                    senderId.toString(),
+                    senderIdStr,
                     "/queue/read",
                     new MessagesReadEvent(
                             request.matchId(),

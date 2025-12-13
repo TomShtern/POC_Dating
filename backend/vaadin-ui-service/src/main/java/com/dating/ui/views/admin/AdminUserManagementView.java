@@ -3,7 +3,6 @@ package com.dating.ui.views.admin;
 import com.dating.ui.components.admin.ServiceStatusBadge;
 import com.dating.ui.dto.admin.AdminUserDTO;
 import com.dating.ui.dto.admin.AdminUserSearchCriteria;
-import com.dating.ui.service.admin.AdminAuditService;
 import com.dating.ui.service.admin.AdminUserService;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -14,7 +13,6 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
@@ -45,7 +43,6 @@ import java.util.stream.Stream;
 public class AdminUserManagementView extends VerticalLayout {
 
     private final AdminUserService userService;
-    private final AdminAuditService auditService;
     private final Grid<AdminUserDTO> userGrid;
     private final TextField searchField;
     private final ComboBox<String> statusFilter;
@@ -54,9 +51,8 @@ public class AdminUserManagementView extends VerticalLayout {
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("MMM dd, yyyy HH:mm");
 
-    public AdminUserManagementView(AdminUserService userService, AdminAuditService auditService) {
+    public AdminUserManagementView(AdminUserService userService) {
         this.userService = userService;
-        this.auditService = auditService;
 
         setSizeFull();
         setPadding(true);

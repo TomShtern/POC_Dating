@@ -11,13 +11,18 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -32,6 +37,10 @@ public class RecommendationService {
     private final ScoringService scoringService;
     private final PreferenceAnalyzerService preferenceAnalyzerService;
     private final RecommendationMapper recommendationMapper;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private RecommendationService self;
 
     public RecommendationService(RecommendationRepository recommendationRepository,
                                  UserServiceClient userServiceClient,
@@ -57,6 +66,14 @@ public class RecommendationService {
     @Value("${recommendation.max-limit:50}")
     private int maxLimit;
 
+    private static final String INTEREST_MATCH = "interestMatch";
+    private static final String AGE_COMPATIBILITY = "ageCompatibility";
+    private static final String PREFERENCE_ALIGNMENT = "preferenceAlignment";
+    private static final String PROFILE_COMPLETENESS = "profileCompleteness";
+    private static final String PREFERENCE_MATCH = "preferenceMatch";
+    private static final String ACTIVITY = "activity";
+    private static final String ML_PREDICTION = "mlPrediction";
+
     /**
      * Get recommendations for a user.
      *
@@ -66,7 +83,8 @@ public class RecommendationService {
      * @return List of recommendations
      */
     @Cacheable(value = CacheConfig.RECOMMENDATIONS_CACHE, key = "#userId + '-' + #limit + '-' + #algorithm")
-    public RecommendationListResponse getRecommendations(UUID userId, Integer limit, String algorithm) {
+    @SuppressWarnings("null")
+    public RecommendationListResponse getRecommendations(@NonNull UUID userId, Integer limit, String algorithm) {
         int effectiveLimit = limit != null ? Math.min(limit, maxLimit) : defaultLimit;
         String effectiveAlgorithm = algorithm != null ? algorithm : defaultAlgorithm;
 
@@ -82,7 +100,7 @@ public class RecommendationService {
         }
 
         // Generate new recommendations
-        return generateRecommendations(userId, effectiveLimit, effectiveAlgorithm);
+        return self.generateRecommendations(userId, effectiveLimit, effectiveAlgorithm);
     }
 
     /**
@@ -93,7 +111,8 @@ public class RecommendationService {
      * @return Score response
      */
     @Cacheable(value = CacheConfig.COMPATIBILITY_SCORES_CACHE, key = "#userId + '-' + #targetUserId")
-    public ScoreResponse getCompatibilityScore(UUID userId, UUID targetUserId) {
+    @SuppressWarnings("null")
+    public ScoreResponse getCompatibilityScore(@NonNull UUID userId, @NonNull UUID targetUserId) {
         log.info("Calculating compatibility score between {} and {}", userId, targetUserId);
 
         // Get user profiles
@@ -110,9 +129,9 @@ public class RecommendationService {
 
         // Build response
         Map<String, Integer> factorMap = new HashMap<>();
-        factorMap.put("interestMatch", (int) factors.getPreferenceMatch());
-        factorMap.put("ageCompatibility", (int) factors.getProfileCompleteness());
-        factorMap.put("preferenceAlignment", (int) factors.getActivity());
+        factorMap.put(INTEREST_MATCH, (int) factors.getPreferenceMatch());
+        factorMap.put(AGE_COMPATIBILITY, (int) factors.getProfileCompleteness());
+        factorMap.put(PREFERENCE_ALIGNMENT, (int) factors.getActivity());
 
         return ScoreResponse.builder()
                 .score(score)
@@ -129,7 +148,7 @@ public class RecommendationService {
      * @param algorithm Algorithm version
      * @return Batch score response
      */
-    public BatchScoreResponse scoreProfiles(UUID userId, List<UUID> candidateIds, String algorithm) {
+    public BatchScoreResponse scoreProfiles(@NonNull UUID userId, @NonNull List<UUID> candidateIds, String algorithm) {
         String effectiveAlgorithm = algorithm != null ? algorithm : defaultAlgorithm;
 
         log.info("Scoring {} candidates for user {} using algorithm {}",
@@ -143,7 +162,7 @@ public class RecommendationService {
         List<UserProfileDto> candidates = userServiceClient.getUsersByIds(candidateIds);
         candidates = candidates.stream()
                 .map(preferenceAnalyzerService::enrichWithActivityStats)
-                .collect(Collectors.toList());
+                .toList();
 
         return scoringService.scoreMultiple(sourceUser, candidates, effectiveAlgorithm);
     }
@@ -152,7 +171,8 @@ public class RecommendationService {
      * Generate new recommendations for a user.
      */
     @Transactional
-    public RecommendationListResponse generateRecommendations(UUID userId, int limit, String algorithm) {
+    @SuppressWarnings("null")
+    public RecommendationListResponse generateRecommendations(@NonNull UUID userId, int limit, String algorithm) {
         log.info("Generating new recommendations for user {}", userId);
 
         // Get source user profile
@@ -227,7 +247,7 @@ public class RecommendationService {
      */
     @CacheEvict(value = CacheConfig.RECOMMENDATIONS_CACHE, allEntries = true)
     @Transactional
-    public void refreshRecommendations(UUID userId) {
+    public void refreshRecommendations(@NonNull UUID userId) {
         log.info("Refreshing recommendations for user {}", userId);
         recommendationRepository.deleteByUserId(userId);
     }
@@ -245,7 +265,7 @@ public class RecommendationService {
     /**
      * Build response from cached recommendations.
      */
-    private RecommendationListResponse buildResponseFromCache(List<Recommendation> cachedRecs, int limit) {
+    private RecommendationListResponse buildResponseFromCache(@NonNull List<Recommendation> cachedRecs, int limit) {
         List<UUID> userIds = cachedRecs.stream()
                 .limit(limit)
                 .map(Recommendation::getRecommendedUserId)
@@ -280,41 +300,37 @@ public class RecommendationService {
     /**
      * Convert ScoreFactors to Map for storage.
      */
-    private Map<String, Object> convertFactorsToMap(ScoreFactors factors) {
+    private Map<String, Object> convertFactorsToMap(@NonNull ScoreFactors factors) {
         Map<String, Object> map = new HashMap<>();
-        map.put("profileCompleteness", factors.getProfileCompleteness());
-        map.put("preferenceMatch", factors.getPreferenceMatch());
-        map.put("activity", factors.getActivity());
-        map.put("mlPrediction", factors.getMlPrediction());
-        map.put("interestMatch", factors.getInterestMatch());
-        map.put("ageCompatibility", factors.getAgeCompatibility());
-        map.put("preferenceAlignment", factors.getPreferenceAlignment());
+        map.put(PROFILE_COMPLETENESS, factors.getProfileCompleteness());
+        map.put(PREFERENCE_MATCH, factors.getPreferenceMatch());
+        map.put(ACTIVITY, factors.getActivity());
+        map.put(ML_PREDICTION, factors.getMlPrediction());
+        map.put(INTEREST_MATCH, factors.getInterestMatch());
+        map.put(AGE_COMPATIBILITY, factors.getAgeCompatibility());
+        map.put(PREFERENCE_ALIGNMENT, factors.getPreferenceAlignment());
         return map;
     }
 
     /**
      * Convert Map back to ScoreFactors.
      */
-    private ScoreFactors convertMapToFactors(Map<String, Object> map) {
-        if (map == null) {
-            return ScoreFactors.builder().build();
-        }
-
+    private ScoreFactors convertMapToFactors(@NonNull Map<String, Object> map) {
         return ScoreFactors.builder()
-                .profileCompleteness(getDouble(map, "profileCompleteness"))
-                .preferenceMatch(getDouble(map, "preferenceMatch"))
-                .activity(getDouble(map, "activity"))
-                .mlPrediction(getDouble(map, "mlPrediction"))
-                .interestMatch((String) map.get("interestMatch"))
-                .ageCompatibility((String) map.get("ageCompatibility"))
-                .preferenceAlignment((String) map.get("preferenceAlignment"))
+                .profileCompleteness(getDouble(map, PROFILE_COMPLETENESS))
+                .preferenceMatch(getDouble(map, PREFERENCE_MATCH))
+                .activity(getDouble(map, ACTIVITY))
+                .mlPrediction(getDouble(map, ML_PREDICTION))
+                .interestMatch((String) map.get(INTEREST_MATCH))
+                .ageCompatibility((String) map.get(AGE_COMPATIBILITY))
+                .preferenceAlignment((String) map.get(PREFERENCE_ALIGNMENT))
                 .build();
     }
 
     private double getDouble(Map<String, Object> map, String key) {
         Object value = map.get(key);
-        if (value instanceof Number) {
-            return ((Number) value).doubleValue();
+        if (value instanceof Number number) {
+            return number.doubleValue();
         }
         return 0.0;
     }

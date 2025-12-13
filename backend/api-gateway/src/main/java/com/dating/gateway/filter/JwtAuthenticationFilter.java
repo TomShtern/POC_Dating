@@ -10,9 +10,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
+import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
-import org.springframework.lang.NonNull;
 
 import java.util.List;
 import java.util.UUID;
@@ -41,8 +41,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             "/actuator/");
 
     @Override
-    @NonNull
-    public Mono<Void> filter(@NonNull ServerWebExchange exchange, @NonNull GatewayFilterChain chain) {
+    public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         ServerHttpRequest request = exchange.getRequest();
         String path = request.getPath().value();
 
@@ -63,28 +62,40 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         // Extract token
         String token = authHeader.substring(BEARER_PREFIX.length());
 
-        // Validate token
-        if (!jwtValidator.validateToken(token)) {
-            log.warn("Invalid JWT token for path: {}", path);
-            return onError(exchange, HttpStatus.UNAUTHORIZED, "Invalid or expired JWT token");
-        }
+        // Validate token reactively
+        return jwtValidator.validateToken(token)
+                .flatMap(isValid -> {
+                    if (!isValid) {
+                        log.warn("Invalid JWT token for path: {}", path);
+                        return onError(exchange, HttpStatus.UNAUTHORIZED, "Invalid or expired JWT token");
+                    }
 
-        // Ensure it's an access token, not a refresh token
-        if (!jwtValidator.isAccessToken(token)) {
-            log.warn("Refresh token used for authentication on path: {}", path);
-            return onError(exchange, HttpStatus.UNAUTHORIZED, "Invalid token type");
-        }
+                    // Ensure it's an access token, not a refresh token
+                    if (!jwtValidator.isAccessToken(token)) {
+                        log.warn("Refresh token used for authentication on path: {}", path);
+                        return onError(exchange, HttpStatus.UNAUTHORIZED, "Invalid token type");
+                    }
 
-        // Extract user ID and add to request headers for downstream services
-        UUID userId = jwtValidator.getUserIdFromToken(token);
-        log.debug("Authenticated request for user {} to path: {}", userId, path);
+                    // Extract user ID and add to request headers for downstream services
+                    // Note: getUserIdFromToken performs parsing again. For efficiency, one might
+                    // refactor JwtValidator
+                    // to return a Claims object or similar, but for now we follow the existing
+                    // pattern.
+                    try {
+                        UUID userId = jwtValidator.getUserIdFromToken(token);
+                        log.debug("Authenticated request for user {} to path: {}", userId, path);
 
-        // Add X-User-Id header for downstream services
-        ServerHttpRequest modifiedRequest = request.mutate()
-                .header(USER_ID_HEADER, userId.toString())
-                .build();
+                        // Add X-User-Id header for downstream services
+                        ServerHttpRequest modifiedRequest = request.mutate()
+                                .header(USER_ID_HEADER, userId.toString())
+                                .build();
 
-        return chain.filter(exchange.mutate().request(modifiedRequest).build());
+                        return chain.filter(exchange.mutate().request(modifiedRequest).build());
+                    } catch (Exception e) {
+                        log.error("Failed to extract user ID from valid token: {}", e.getMessage());
+                        return onError(exchange, HttpStatus.UNAUTHORIZED, "Invalid token claims");
+                    }
+                });
     }
 
     /**
@@ -97,6 +108,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     /**
      * Send error response.
      */
+    @SuppressWarnings("null")
     private Mono<Void> onError(ServerWebExchange exchange, HttpStatus status, String message) {
         exchange.getResponse().setStatusCode(status);
         exchange.getResponse().getHeaders().add("Content-Type", "application/json");
@@ -104,8 +116,10 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         String body = String.format("{\"error\":\"%s\",\"message\":\"%s\",\"status\":%d}",
                 status.getReasonPhrase(), message, status.value());
 
-        return exchange.getResponse().writeWith(
-                Mono.just(exchange.getResponse().bufferFactory().wrap(body.getBytes())));
+        byte[] responseBytes = body.getBytes();
+        @SuppressWarnings("null")
+        Mono<DataBuffer> buffer = Mono.just(exchange.getResponse().bufferFactory().wrap(responseBytes));
+        return exchange.getResponse().writeWith(buffer);
     }
 
     @Override

@@ -21,6 +21,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@SuppressWarnings("null")
 public class PushNotificationService {
 
     private final RedisTemplate<String, String> redisTemplate;
@@ -108,8 +109,10 @@ public class PushNotificationService {
                 String tokenKey = PUSH_TOKEN_PREFIX + recipientId + ":" + platform;
                 String token = redisTemplate.opsForValue().get(tokenKey);
 
-                if (token != null) {
+                if (token != null && !token.isEmpty()) {
                     sendPushNotification(token, platform, message);
+                } else {
+                    log.warn("No valid push token for user: {}, platform: {}", recipientId, platform);
                 }
             }
         } catch (Exception e) {

@@ -5,7 +5,6 @@ import com.dating.chat.dto.websocket.MessageType;
 import com.dating.chat.dto.websocket.SendMessageRequest;
 import com.dating.chat.model.Conversation;
 import com.dating.chat.repository.ConversationRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
@@ -58,9 +57,6 @@ class WebSocketIntegrationTest {
 
     @Autowired
     private ConversationRepository conversationRepository;
-
-    @Autowired
-    private ObjectMapper objectMapper;
 
     @Value("${security.jwt.secret}")
     private String jwtSecret;
@@ -197,12 +193,12 @@ class WebSocketIntegrationTest {
     private String generateToken(String userId, String username) {
         Instant now = Instant.now();
         return Jwts.builder()
-                .setSubject(userId)
+                .subject(userId)
                 .claim("username", username)
                 .claim("email", username + "@test.com")
-                .setIssuedAt(Date.from(now))
-                .setExpiration(Date.from(now.plus(1, ChronoUnit.HOURS)))
-                .setIssuer("dating-app")
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plus(1, ChronoUnit.HOURS)))
+                .issuer("dating-app")
                 .signWith(Keys.hmacShaKeyFor(jwtSecret.getBytes()))
                 .compact();
     }

@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.lang.NonNull;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
@@ -45,7 +46,8 @@ public class PresenceService {
      *
      * @return true if this was the user's first session (was offline before)
      */
-    public boolean setOnline(String userId, String sessionId, String username) {
+    @SuppressWarnings("null")
+    public boolean setOnline(@NonNull String userId, @NonNull String sessionId, @NonNull String username) {
         try {
             boolean wasOnline = hasActiveSessions(userId);
 
@@ -82,7 +84,8 @@ public class PresenceService {
      *
      * @return true if this was the user's last session (now fully offline)
      */
-    public boolean setOffline(String userId, String sessionId) {
+    @SuppressWarnings("null")
+    public boolean setOffline(@NonNull String userId, @NonNull String sessionId) {
         try {
             // Remove session
             String userSessionsKey = USER_SESSIONS_PREFIX + userId + SESSIONS_SUFFIX;
@@ -108,7 +111,7 @@ public class PresenceService {
     /**
      * Check if a user is online.
      */
-    public boolean isOnline(String userId) {
+    public boolean isOnline(@NonNull String userId) {
         try {
             Boolean isMember = redisTemplate.opsForSet().isMember(ONLINE_USERS_KEY, userId);
             return isMember != null && isMember;
@@ -121,7 +124,7 @@ public class PresenceService {
     /**
      * Check if user has any active sessions.
      */
-    public boolean hasActiveSessions(String userId) {
+    public boolean hasActiveSessions(@NonNull String userId) {
         try {
             String userSessionsKey = USER_SESSIONS_PREFIX + userId + SESSIONS_SUFFIX;
             Long count = redisTemplate.opsForSet().size(userSessionsKey);
@@ -134,7 +137,7 @@ public class PresenceService {
     /**
      * Get session count for a user.
      */
-    public long getSessionCount(String userId) {
+    public long getSessionCount(@NonNull String userId) {
         try {
             String userSessionsKey = USER_SESSIONS_PREFIX + userId + SESSIONS_SUFFIX;
             Long count = redisTemplate.opsForSet().size(userSessionsKey);
@@ -159,7 +162,7 @@ public class PresenceService {
     /**
      * Get last seen timestamp for a user.
      */
-    public Optional<Instant> getLastSeen(String userId) {
+    public Optional<Instant> getLastSeen(@NonNull String userId) {
         try {
             String lastSeenKey = LAST_SEEN_PREFIX + userId;
             String value = redisTemplate.opsForValue().get(lastSeenKey);
@@ -172,7 +175,8 @@ public class PresenceService {
         }
     }
 
-    private void publishPresenceChange(String userId, String username, boolean isOnline) {
+    @SuppressWarnings("null")
+    private void publishPresenceChange(@NonNull String userId, @NonNull String username, boolean isOnline) {
         try {
             PresenceChangeEvent event = new PresenceChangeEvent(userId, username, isOnline, Instant.now());
             messagingTemplate.convertAndSend("/topic/presence", event);

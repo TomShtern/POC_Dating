@@ -99,17 +99,17 @@ spring:
 # ========================================
 # CHAT SERVICE CONFIGURATION
 # ========================================
-chat:
+# ========================================
+# CHAT SERVICE CONFIGURATION
+# ========================================
+app:
   websocket:
-    endpoint: /ws
-    application-destination-prefix: /app
-    user-destination-prefix: /user
-    broker-destination: /queue,/topic
-  message:
-    max-length: 1000
-    page-size: 50
-  conversation:
-    page-size: 20
+    allowed-origins: http://localhost:8090,http://localhost:3000
+    broker-type: simple
+  rabbitmq:
+    stomp-port: 61613
+  chat:
+    max-page-size: 50
 
 # ========================================
 # LOGGING CONFIGURATION
@@ -117,10 +117,10 @@ chat:
 logging:
   level:
     root: ${LOG_LEVEL:INFO}
-    "[com.dating]": DEBUG
-    "[org.springframework.web]": INFO
-    "[org.springframework.websocket]": DEBUG
-    "[org.hibernate]": WARN
+    com.dating: DEBUG
+    org.springframework.web: INFO
+    org.springframework.websocket: DEBUG
+    org.hibernate: WARN
   pattern:
     console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
     file: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"

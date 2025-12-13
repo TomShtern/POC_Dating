@@ -59,6 +59,7 @@ class ChatWebSocketControllerTest {
     }
 
     @Test
+    @SuppressWarnings("null")
     void sendMessage_shouldSaveAndBroadcastMessage() {
         SendMessageRequest request = new SendMessageRequest(matchId, "Hello!", MessageType.TEXT, null, null);
 
@@ -76,10 +77,11 @@ class ChatWebSocketControllerTest {
 
         controller.sendMessage(request, principal);
 
-        verify(chatMessageService).saveMessage(eq(matchId), eq(userId), eq("testuser"), eq("Hello!"),
-                eq(MessageType.TEXT));
+        verify(chatMessageService).saveMessage(matchId, userId, "testuser", "Hello!",
+                MessageType.TEXT);
         verify(messagingTemplate).convertAndSendToUser(eq(otherUserId.toString()), eq("/queue/messages"), any());
-        verify(messagingTemplate).convertAndSendToUser(eq(userId.toString()), eq("/queue/delivered"), any());
+        verify(messagingTemplate).convertAndSendToUser(eq(userId.toString()), eq("/queue/delivered"),
+                any(Object.class));
     }
 
     @Test
@@ -110,8 +112,9 @@ class ChatWebSocketControllerTest {
         when(chatMessageService.getOtherUserId(matchId, userId)).thenReturn(otherUserId);
 
         controller.typing(indicator, principal);
-
-        verify(messagingTemplate).convertAndSendToUser(eq(otherUserId.toString()), eq("/queue/typing"), any());
+        @SuppressWarnings("null")
+        String otherUserIdStr = otherUserId.toString();
+        verify(messagingTemplate).convertAndSendToUser(eq(otherUserIdStr), eq("/queue/typing"), any());
     }
 
     @Test
@@ -135,7 +138,9 @@ class ChatWebSocketControllerTest {
         controller.markRead(request, principal);
 
         verify(chatMessageService).markMessagesAsRead(matchId, userId, lastReadMessageId);
-        verify(messagingTemplate).convertAndSendToUser(eq(otherUserId.toString()), eq("/queue/read"), any());
+        @SuppressWarnings("null")
+        String otherUserIdStr = otherUserId.toString();
+        verify(messagingTemplate).convertAndSendToUser(eq(otherUserIdStr), eq("/queue/read"), any());
     }
 
     @Test

@@ -6,12 +6,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.lang.NonNull;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
-import org.springframework.lang.NonNull;
 
 /**
  * WebSocket Configuration
@@ -50,8 +50,10 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
      * Register STOMP endpoints that clients connect to.
      */
     @Override
+    @SuppressWarnings("null")
     public void registerStompEndpoints(@NonNull StompEndpointRegistry registry) {
-        String[] origins = java.util.Arrays.stream(allowedOrigins.split(","))
+        String[] originsArray = allowedOrigins.split(",");
+        String[] origins = java.util.Arrays.stream(originsArray)
                 .map(String::trim)
                 .toArray(String[]::new);
 
@@ -78,10 +80,12 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         }
 
         // Prefix for messages FROM client TO server
-        registry.setApplicationDestinationPrefixes("/app");
+        String appPrefix = "/app";
+        registry.setApplicationDestinationPrefixes(appPrefix);
 
         // Prefix for user-specific messages
-        registry.setUserDestinationPrefix("/user");
+        String userPrefix = "/user";
+        registry.setUserDestinationPrefix(userPrefix);
     }
 
     /**
@@ -96,15 +100,24 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
      * Configure RabbitMQ STOMP broker relay (production).
      * Enables horizontal scaling across multiple service instances.
      */
-    private void configureStompBrokerRelay(MessageBrokerRegistry registry) {
+    @SuppressWarnings("null")
+    private void configureStompBrokerRelay(@NonNull MessageBrokerRegistry registry) {
         log.info("Configuring RabbitMQ STOMP broker relay: {}:{}", rabbitHost, rabbitStompPort);
-        registry.enableStompBrokerRelay("/topic", "/queue")
-                .setRelayHost(rabbitHost)
+        String host = rabbitHost;
+        String clientLogin = rabbitUser;
+        String clientPasscode = rabbitPassword;
+        String systemLogin = rabbitUser;
+        String systemPasscode = rabbitPassword;
+        String topicPrefix = "/topic";
+        String queuePrefix = "/queue";
+
+        registry.enableStompBrokerRelay(topicPrefix, queuePrefix)
+                .setRelayHost(host)
                 .setRelayPort(rabbitStompPort)
-                .setClientLogin(rabbitUser)
-                .setClientPasscode(rabbitPassword)
-                .setSystemLogin(rabbitUser)
-                .setSystemPasscode(rabbitPassword)
+                .setClientLogin(clientLogin)
+                .setClientPasscode(clientPasscode)
+                .setSystemLogin(systemLogin)
+                .setSystemPasscode(systemPasscode)
                 .setSystemHeartbeatSendInterval(60000)
                 .setSystemHeartbeatReceiveInterval(60000);
     }

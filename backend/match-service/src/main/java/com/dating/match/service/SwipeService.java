@@ -1,6 +1,5 @@
 package com.dating.match.service;
 
-
 import com.dating.match.client.UserServiceClient;
 import com.dating.match.config.CacheConfig;
 import com.dating.match.dto.request.SwipeRequest;
@@ -16,11 +15,11 @@ import com.dating.match.repository.SwipeRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -32,6 +31,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@SuppressWarnings("null")
 public class SwipeService {
 
     private final SwipeRepository swipeRepository;
@@ -48,7 +48,7 @@ public class SwipeService {
      */
     @CacheEvict(value = CacheConfig.FEED_CACHE, key = "#userId")
     @Transactional
-    public SwipeResponse recordSwipe(UUID userId, SwipeRequest request) {
+    public SwipeResponse recordSwipe(@NonNull UUID userId, @NonNull SwipeRequest request) {
         log.debug("Recording swipe from {} to {} with action {}",
                 userId, request.targetUserId(), request.action());
 
@@ -103,7 +103,7 @@ public class SwipeService {
     /**
      * Validate swipe constraints.
      */
-    private void validateSwipe(UUID userId, UUID targetUserId) {
+    private void validateSwipe(@NonNull UUID userId, @NonNull UUID targetUserId) {
         // Cannot swipe on yourself
         if (userId.equals(targetUserId)) {
             throw new InvalidSwipeException("Cannot swipe on yourself");
@@ -124,7 +124,7 @@ public class SwipeService {
     /**
      * Create a match between two users.
      */
-    private Match createMatch(UUID userId, UUID targetUserId) {
+    private Match createMatch(@NonNull UUID userId, @NonNull UUID targetUserId) {
         // Ensure user1Id < user2Id for consistent ordering
         UUID user1Id = userId.compareTo(targetUserId) < 0 ? userId : targetUserId;
         UUID user2Id = userId.compareTo(targetUserId) < 0 ? targetUserId : userId;
@@ -172,7 +172,7 @@ public class SwipeService {
     /**
      * Get user's display name.
      */
-    private String getUserName(UUID userId) {
+    private String getUserName(@NonNull UUID userId) {
         try {
             var user = userServiceClient.getUserById(userId);
             return user.firstName() != null ? user.firstName() : user.username();

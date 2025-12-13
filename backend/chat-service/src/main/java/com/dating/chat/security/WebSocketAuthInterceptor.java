@@ -3,6 +3,7 @@ package com.dating.chat.security;
 import io.jsonwebtoken.Claims;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.lang.NonNull;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.stomp.StompCommand;
@@ -31,7 +32,7 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
     private final JwtTokenProvider tokenProvider;
 
     @Override
-    public Message<?> preSend(Message<?> message, MessageChannel channel) {
+    public Message<?> preSend(@NonNull Message<?> message, @NonNull MessageChannel channel) {
         StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
 
         if (accessor == null) {
@@ -51,6 +52,13 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
                 // Validate JWT and extract user info
                 Claims claims = tokenProvider.validateToken(token);
                 String userId = claims.getSubject();
+
+                // Validate userId
+                if (userId == null || userId.isEmpty()) {
+                    log.warn("WebSocket authentication failed - missing userId in token");
+                    throw new AuthenticationCredentialsNotFoundException("Invalid token: missing userId");
+                }
+
                 String username = claims.get("username", String.class);
 
                 // Handle null username

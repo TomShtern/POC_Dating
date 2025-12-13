@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.NonNull;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -35,8 +36,8 @@ public class FileAttachmentController {
      */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<AttachmentResponse> uploadAttachment(
-            @RequestHeader("X-User-Id") String userIdHeader,
-            @RequestParam("file") MultipartFile file) {
+            @NonNull @RequestHeader("X-User-Id") String userIdHeader,
+            @NonNull @RequestParam("file") MultipartFile file) {
 
         UUID userId;
         try {
@@ -60,7 +61,7 @@ public class FileAttachmentController {
      */
     @GetMapping("/{attachmentId}")
     public ResponseEntity<AttachmentResponse> getAttachment(
-            @PathVariable UUID attachmentId) {
+            @NonNull @PathVariable UUID attachmentId) {
 
         FileAttachment attachment = attachmentService.getAttachment(attachmentId);
 
@@ -79,8 +80,8 @@ public class FileAttachmentController {
      */
     @GetMapping("/{attachmentId}/download")
     public ResponseEntity<byte[]> downloadAttachment(
-            @RequestHeader("X-User-Id") String userIdHeader,
-            @PathVariable UUID attachmentId) {
+            @NonNull @RequestHeader("X-User-Id") String userIdHeader,
+            @NonNull @PathVariable UUID attachmentId) {
 
         UUID userId;
         try {
@@ -107,10 +108,11 @@ public class FileAttachmentController {
                 .replace("\"", "\\\"")       // Escape quotes
                 .replaceAll("[^\\w\\s.\\-]", "_"); // Replace special chars
 
+        String contentType = attachment.getContentType();
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=\"" + sanitizedFilename + "\"")
-                .contentType(MediaType.parseMediaType(attachment.getContentType()))
+                .contentType(MediaType.parseMediaType(contentType))
                 .contentLength(content.length)
                 .body(content);
     }
@@ -120,8 +122,8 @@ public class FileAttachmentController {
      */
     @DeleteMapping("/{attachmentId}")
     public ResponseEntity<Void> deleteAttachment(
-            @RequestHeader("X-User-Id") String userIdHeader,
-            @PathVariable UUID attachmentId) {
+            @NonNull @RequestHeader("X-User-Id") String userIdHeader,
+            @NonNull @PathVariable UUID attachmentId) {
 
         UUID userId;
         try {

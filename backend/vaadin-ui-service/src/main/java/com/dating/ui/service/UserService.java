@@ -8,9 +8,7 @@ import com.dating.ui.security.SecurityUtils;
 import feign.FeignException;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.core.instrument.Timer;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -23,30 +21,13 @@ import org.springframework.stereotype.Service;
 public class UserService {
 
     private final UserServiceClient userClient;
-    private final Counter loginAttemptsCounter;
-    private final Counter loginCounter;
     private final Counter loginFailureCounter;
-    private final Counter registrationCounter;
-    private final Timer apiCallTimer;
 
     public UserService(UserServiceClient userClient, MeterRegistry meterRegistry) {
         this.userClient = userClient;
-        this.loginAttemptsCounter = Counter.builder("ui.login.attempts.total")
-            .description("Total number of login attempts")
-            .register(meterRegistry);
-        this.loginCounter = Counter.builder("ui.login.success.total")
-            .description("Total number of successful logins")
-            .register(meterRegistry);
         this.loginFailureCounter = Counter.builder("ui.login.failure.total")
             .description("Total number of failed login attempts")
-            .register(meterRegistry);
-        this.registrationCounter = Counter.builder("ui.registrations.total")
-            .description("Total number of successful registrations")
-            .register(meterRegistry);
-        this.apiCallTimer = Timer.builder("ui.api.call.time")
-            .description("Time spent calling backend services")
-            .tag("service", "user-service")
-            .register(meterRegistry);
+                .register(meterRegistry);
     }
 
     /**

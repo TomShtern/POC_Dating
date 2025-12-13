@@ -27,6 +27,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@SuppressWarnings("null")
 public class FileAttachmentService {
 
     private final FileAttachmentRepository attachmentRepository;
@@ -55,8 +56,17 @@ public class FileAttachmentService {
         // Validate file
         validateFile(file);
 
-        // Generate unique filename
+        // Extract and validate file properties early
         String originalFilename = file.getOriginalFilename();
+        if (originalFilename == null || originalFilename.isEmpty()) {
+            throw new FileValidationException("Filename is required");
+        }
+
+        String contentType = file.getContentType();
+        if (contentType == null || contentType.isEmpty()) {
+            throw new FileValidationException("Content type is required");
+        }
+
         String storedFilename = UUID.randomUUID() + getFileExtension(originalFilename);
 
         // Create storage directory if needed
@@ -82,7 +92,7 @@ public class FileAttachmentService {
                 .uploadedBy(userId)
                 .originalFilename(originalFilename)
                 .storedFilename(storedFilename)
-                .contentType(file.getContentType())
+                .contentType(contentType)
                 .fileSize(file.getSize())
                 .storagePath(filePath.toString())
                 .status(FileAttachment.AttachmentStatus.READY)
@@ -140,10 +150,15 @@ public class FileAttachmentService {
      */
     public byte[] getFileContent(UUID attachmentId) {
         FileAttachment attachment = getAttachment(attachmentId);
+        String storagePath = attachment.getStoragePath();
+        if (storagePath == null) {
+            log.error("Storage path is null for attachment: {}", attachmentId);
+            throw new FileValidationException("Storage path not configured for attachment");
+        }
         try {
-            return Files.readAllBytes(Paths.get(attachment.getStoragePath()));
+            return Files.readAllBytes(Paths.get(storagePath));
         } catch (IOException e) {
-            log.error("Failed to read file: {}", attachment.getStoragePath(), e);
+            log.error("Failed to read file: {}", storagePath, e);
             throw new FileValidationException("Failed to read file");
         }
     }
@@ -156,10 +171,13 @@ public class FileAttachmentService {
         FileAttachment attachment = getAttachmentForUser(attachmentId, userId);
 
         // Delete file from disk
-        try {
-            Files.deleteIfExists(Paths.get(attachment.getStoragePath()));
-        } catch (IOException e) {
-            log.error("Failed to delete file: {}", attachment.getStoragePath(), e);
+        String storagePath = attachment.getStoragePath();
+        if (storagePath != null) {
+            try {
+                Files.deleteIfExists(Paths.get(storagePath));
+            } catch (IOException e) {
+                log.error("Failed to delete file: {}", storagePath, e);
+            }
         }
 
         // Mark as deleted

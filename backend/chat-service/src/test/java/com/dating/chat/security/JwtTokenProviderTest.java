@@ -104,12 +104,12 @@ class JwtTokenProviderTest {
     private String generateTestToken(String userId, String username, int hoursFromNow) {
         Instant now = Instant.now();
         return Jwts.builder()
-                .setSubject(userId)
+                .subject(userId)
                 .claim("username", username)
                 .claim("email", username + "@test.com")
-                .setIssuedAt(Date.from(now))
-                .setExpiration(Date.from(now.plus(hoursFromNow, ChronoUnit.HOURS)))
-                .setIssuer("dating-app")
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plus(hoursFromNow, ChronoUnit.HOURS)))
+                .issuer("dating-app")
                 .signWith(Keys.hmacShaKeyFor(testSecret.getBytes()))
                 .compact();
     }

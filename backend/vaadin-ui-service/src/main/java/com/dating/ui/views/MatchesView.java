@@ -30,7 +30,6 @@ import java.util.Comparator;
 import java.util.List;
 
 import com.vaadin.flow.component.DetachEvent;
-import com.vaadin.flow.component.html.Div;
 
 /**
  * Matches view - Display all matches
