@@ -1,20 +1,25 @@
 package com.dating.user.controller;
 
+import java.util.Map;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.dating.user.dto.request.LoginRequest;
 import com.dating.user.dto.request.RefreshTokenRequest;
 import com.dating.user.dto.request.RegisterRequest;
 import com.dating.user.dto.response.AuthResponse;
 import com.dating.user.service.AuthService;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * REST Controller for authentication operations.
@@ -22,12 +27,15 @@ import java.util.UUID;
  */
 @RestController
 @RequestMapping("/api/users/auth")
-@RequiredArgsConstructor
-@Slf4j
-@SuppressWarnings("null")
 public class AuthController {
 
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
+
     private final AuthService authService;
+
+    public AuthController(AuthService authService) {
+        this.authService = authService;
+    }
 
     /**
      * Register a new user.
@@ -62,6 +70,7 @@ public class AuthController {
      * @return 200 OK with new auth response
      */
     @PostMapping("/refresh")
+    @SuppressWarnings("null")
     public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
         log.debug("Token refresh request");
         AuthResponse response = authService.refresh(request);

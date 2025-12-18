@@ -38,20 +38,20 @@ public class RecommendationService {
     private final PreferenceAnalyzerService preferenceAnalyzerService;
     private final RecommendationMapper recommendationMapper;
 
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private RecommendationService self;
+    private final RecommendationService self;
 
     public RecommendationService(RecommendationRepository recommendationRepository,
-                                 UserServiceClient userServiceClient,
-                                 ScoringService scoringService,
-                                 PreferenceAnalyzerService preferenceAnalyzerService,
-                                 RecommendationMapper recommendationMapper) {
+            UserServiceClient userServiceClient,
+            ScoringService scoringService,
+            PreferenceAnalyzerService preferenceAnalyzerService,
+            RecommendationMapper recommendationMapper,
+            @org.springframework.context.annotation.Lazy RecommendationService self) {
         this.recommendationRepository = recommendationRepository;
         this.userServiceClient = userServiceClient;
         this.scoringService = scoringService;
         this.preferenceAnalyzerService = preferenceAnalyzerService;
         this.recommendationMapper = recommendationMapper;
+        this.self = self;
     }
 
     @Value("${recommendation.default-algorithm:v1}")
@@ -77,8 +77,8 @@ public class RecommendationService {
     /**
      * Get recommendations for a user.
      *
-     * @param userId User ID
-     * @param limit Maximum number of recommendations
+     * @param userId    User ID
+     * @param limit     Maximum number of recommendations
      * @param algorithm Algorithm version
      * @return List of recommendations
      */
@@ -106,7 +106,7 @@ public class RecommendationService {
     /**
      * Get compatibility score between two users.
      *
-     * @param userId Source user ID
+     * @param userId       Source user ID
      * @param targetUserId Target user ID
      * @return Score response
      */
@@ -143,9 +143,9 @@ public class RecommendationService {
     /**
      * Score profiles for match-service (internal API).
      *
-     * @param userId Source user ID
+     * @param userId       Source user ID
      * @param candidateIds Candidate user IDs
-     * @param algorithm Algorithm version
+     * @param algorithm    Algorithm version
      * @return Batch score response
      */
     public BatchScoreResponse scoreProfiles(@NonNull UUID userId, @NonNull List<UUID> candidateIds, String algorithm) {
@@ -185,7 +185,7 @@ public class RecommendationService {
                 sourceUser.getMinAge() != null ? sourceUser.getMinAge() : 18,
                 sourceUser.getMaxAge() != null ? sourceUser.getMaxAge() : 100,
                 sourceUser.getMaxDistanceKm() != null ? sourceUser.getMaxDistanceKm() : 100,
-                null  // No exclusions for now
+                null // No exclusions for now
         );
 
         // Score and sort candidates
@@ -279,10 +279,13 @@ public class RecommendationService {
                 .limit(limit)
                 .map(rec -> {
                     UserProfileDto user = userMap.get(rec.getRecommendedUserId());
-                    ScoreFactors factors = convertMapToFactors(rec.getFactors());
-                    String reason = user != null ?
-                            scoringService.generateReason(factors, null, user) :
-                            "Recommended based on your preferences";
+                    Map<String, Object> factorsMap = rec.getFactors();
+                    if (factorsMap == null) {
+                        factorsMap = new java.util.HashMap<>();
+                    }
+                    ScoreFactors factors = convertMapToFactors(factorsMap);
+                    String reason = user != null ? scoringService.generateReason(factors, null, user)
+                            : "Recommended based on your preferences";
                     return recommendationMapper.toResponse(rec, user, factors, reason);
                 })
                 .toList();
@@ -338,5 +341,6 @@ public class RecommendationService {
     /**
      * Internal class for scored candidate.
      */
-    private record ScoredCandidate(UserProfileDto profile, int score, ScoreFactors factors, String reason) {}
+    private record ScoredCandidate(UserProfileDto profile, int score, ScoreFactors factors, String reason) {
+    }
 }

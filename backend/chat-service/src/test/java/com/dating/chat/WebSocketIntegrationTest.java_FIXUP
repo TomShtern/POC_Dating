@@ -1,0 +1,4 @@
+    @BeforeEach
+    @SuppressWarnings("unused")
+    void setUp() {
+        websocketUrl = "ws://localhost:" + port + "/ws";

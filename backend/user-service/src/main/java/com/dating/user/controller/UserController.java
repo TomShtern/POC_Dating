@@ -6,8 +6,8 @@ import com.dating.user.dto.response.UserResponse;
 import com.dating.user.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,12 +20,15 @@ import java.util.UUID;
  */
 @RestController
 @RequestMapping("/api/users")
-@RequiredArgsConstructor
-@Slf4j
-@SuppressWarnings("null")
 public class UserController {
 
+    private static final Logger log = LoggerFactory.getLogger(UserController.class);
+
     private final UserService userService;
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
 
     /**
      * Get user profile by ID.
@@ -34,6 +37,7 @@ public class UserController {
      * @return 200 OK with user response
      */
     @GetMapping("/{userId}")
+    @SuppressWarnings("null")
     public ResponseEntity<UserResponse> getUser(@PathVariable UUID userId) {
         log.debug("Get user request for: {}", userId);
         UserResponse response = userService.getUserById(userId);
@@ -49,6 +53,7 @@ public class UserController {
      * @return 200 OK with updated user response
      */
     @PutMapping("/{userId}")
+    @SuppressWarnings("null")
     public ResponseEntity<UserResponse> updateUser(
             @PathVariable UUID userId,
             @Valid @RequestBody UpdateUserRequest request,
@@ -116,6 +121,7 @@ public class UserController {
      * @return 200 OK with list of candidate users
      */
     @GetMapping("/{userId}/candidates")
+    @SuppressWarnings("null")
     public ResponseEntity<List<UserResponse>> getCandidates(
             @PathVariable UUID userId,
             @RequestParam(defaultValue = "18") int minAge,
@@ -137,9 +143,15 @@ public class UserController {
      * @return 200 OK with list of user responses
      */
     @PostMapping("/batch")
+    @SuppressWarnings("null")
     public ResponseEntity<List<UserResponse>> getUsersByIds(
             @RequestBody List<UUID> userIds) {
         log.debug("Batch get users request, count: {}", userIds != null ? userIds.size() : 0);
+
+        if (userIds == null) {
+            return ResponseEntity.badRequest().build();
+        }
+
         List<UserResponse> users = userService.getUsersByIds(userIds);
         return ResponseEntity.ok(users);
     }

@@ -8,8 +8,8 @@ import com.dating.recommendation.dto.response.ScoreResponse;
 import com.dating.recommendation.service.RecommendationService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,12 +21,15 @@ import org.springframework.lang.NonNull;
  */
 @RestController
 @RequestMapping("/api/recommendations")
-@RequiredArgsConstructor
-@Slf4j
-@SuppressWarnings("null")
 public class RecommendationController {
 
+    private static final Logger log = LoggerFactory.getLogger(RecommendationController.class);
+
     private final RecommendationService recommendationService;
+
+    public RecommendationController(RecommendationService recommendationService) {
+        this.recommendationService = recommendationService;
+    }
 
     /**
      * Get recommendations for a user.
@@ -68,6 +71,7 @@ public class RecommendationController {
      * @return Compatibility score
      */
     @GetMapping("/{userId}/{targetUserId}/score")
+    @SuppressWarnings("null")
     public ResponseEntity<ScoreResponse> getCompatibilityScore(
             @PathVariable UUID userId,
             @PathVariable UUID targetUserId) {
@@ -86,6 +90,7 @@ public class RecommendationController {
      * @return Batch scores
      */
     @PostMapping("/score")
+    @SuppressWarnings("null")
     public ResponseEntity<BatchScoreResponse> scoreProfiles(
             @Valid @RequestBody ScoreRequest request) {
 

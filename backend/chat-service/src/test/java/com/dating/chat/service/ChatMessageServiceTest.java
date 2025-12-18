@@ -47,6 +47,7 @@ class ChatMessageServiceTest {
     private Conversation conversation;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         userId = UUID.randomUUID();
         otherUserId = UUID.randomUUID();

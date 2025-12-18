@@ -59,6 +59,7 @@ class ChatWebSocketControllerTest {
     private StompPrincipal principal;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         userId = UUID.randomUUID();
         otherUserId = UUID.randomUUID();

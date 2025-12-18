@@ -38,8 +38,6 @@ class InterestScorerTest {
     @BeforeEach
     @SuppressWarnings("unused")
     void setUp() {
-        scorer = new InterestScorer();
-        ReflectionTestUtils.setField(scorer, "weight", 0.25);
         ReflectionTestUtils.setField(scorer, "minimumShared", 0);
     }
 

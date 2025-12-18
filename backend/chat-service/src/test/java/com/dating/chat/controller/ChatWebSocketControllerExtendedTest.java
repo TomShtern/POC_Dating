@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import org.mockito.Mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -74,16 +73,16 @@ class ChatWebSocketControllerExtendedTest {
                 when(idempotencyService.checkAndSet(userId.toString(), IDEMPOTENCY_KEY)).thenReturn(true);
                 when(chatMessageService.isUserInMatch(userId, matchId)).thenReturn(true);
                 when(chatMessageService.getOtherUserId(matchId, userId)).thenReturn(recipientId);
-                when(chatMessageService.saveMessage(eq(matchId), eq(userId), eq(DEFAULT_USER_NAME),
-                                eq(DEFAULT_MESSAGE_CONTENT), eq(MessageType.TEXT)))
+                when(chatMessageService.saveMessage(matchId, userId, DEFAULT_USER_NAME,
+                                DEFAULT_MESSAGE_CONTENT, MessageType.TEXT))
                                 .thenReturn(createTestMessageEvent(matchId, userId));
                 when(presenceService.isOnline(recipientId.toString())).thenReturn(true);
 
                 controller.sendMessage(request, principal);
 
                 verify(idempotencyService).checkAndSet(userId.toString(), IDEMPOTENCY_KEY);
-                verify(chatMessageService).saveMessage(eq(matchId), eq(userId), eq(DEFAULT_USER_NAME),
-                                eq(DEFAULT_MESSAGE_CONTENT), eq(MessageType.TEXT));
+                verify(chatMessageService).saveMessage(matchId, userId, DEFAULT_USER_NAME,
+                                DEFAULT_MESSAGE_CONTENT, MessageType.TEXT);
         }
 
         @Test

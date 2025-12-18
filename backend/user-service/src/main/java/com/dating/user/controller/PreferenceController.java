@@ -1,29 +1,40 @@
 package com.dating.user.controller;
 
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.dating.common.exception.UnauthorizedException;
 import com.dating.user.dto.request.UpdatePreferencesRequest;
 import com.dating.user.dto.response.PreferencesResponse;
 import com.dating.user.service.PreferenceService;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.UUID;
 
 /**
  * REST Controller for user preferences management.
  */
 @RestController
 @RequestMapping("/api/users")
-@RequiredArgsConstructor
-@Slf4j
 @SuppressWarnings("null")
 public class PreferenceController {
 
+    private static final Logger log = LoggerFactory.getLogger(PreferenceController.class);
+
     private final PreferenceService preferenceService;
+
+    public PreferenceController(PreferenceService preferenceService) {
+        this.preferenceService = preferenceService;
+    }
 
     /**
      * Get user preferences.

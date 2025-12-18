@@ -18,6 +18,7 @@ class WebSocketSessionManagerTest {
     private String sessionId;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         sessionManager = new WebSocketSessionManager();
         userId = UUID.randomUUID();
