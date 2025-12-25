@@ -19,6 +19,8 @@ public class UserMapper {
     /**
      * Convert User entity to UserResponse DTO.
      *
+     * <p><b>CRITICAL:</b> Does NOT include passwordHash - security by design.</p>
+     *
      * @param user User entity
      * @return User response DTO
      */
@@ -27,7 +29,7 @@ public class UserMapper {
             return null;
         }
 
-        return UserResponse.builder()
+        UserResponse.UserResponseBuilder builder = UserResponse.builder()
                 .id(user.getId())
                 .email(user.getEmail())
                 .username(user.getUsername())
@@ -35,14 +37,24 @@ public class UserMapper {
                 .lastName(user.getLastName())
                 .dateOfBirth(user.getDateOfBirth())
                 .age(calculateAge(user.getDateOfBirth()))
-                .gender(user.getGender())
+                .gender(user.getGender())  // Enum - serialized as string in JSON
                 .bio(user.getBio())
                 .profilePictureUrl(user.getProfilePictureUrl())
-                .status(user.getStatus())
+                .status(user.getStatus())  // Enum - serialized as string in JSON
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
-                .lastLogin(user.getLastLoginAt())
-                .build();
+                .lastLogin(user.getLastLoginAt());
+
+        // Map Location value object to individual fields
+        if (user.getLocation() != null) {
+            builder.city(user.getLocation().getCity())
+                    .country(user.getLocation().getCountry())
+                    .latitude(user.getLocation().getLatitude())
+                    .longitude(user.getLocation().getLongitude())
+                    .formattedAddress(user.getLocation().getFormattedAddress());
+        }
+
+        return builder.build();
     }
 
     /**
